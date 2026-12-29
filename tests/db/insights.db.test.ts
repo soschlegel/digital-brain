@@ -598,7 +598,7 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
     type OcrPayload = { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number };
     let run = 0;
     afterEach(async () => {
-      for (const k of ["OCR_MAX_PAGES", "OCR_TEST_PAGES", "OCR_TEST_RASTER_FAIL_PAGES", "OCR_TEST_RASTER_NO_FILE_PAGES", "OCR_TEST_RASTER_DAMAGED_PAGES", "OCR_TEST_IMAGE_PAGES", "OCR_TEST_FAIL_PAGES"]) delete process.env[k];
+      for (const k of ["OCR_MAX_PAGES", "OCR_TEST_PAGES", "OCR_TEST_RASTER_FAIL_PAGES", "OCR_TEST_RASTER_NO_FILE_PAGES", "OCR_TEST_RASTER_DAMAGED_PAGES", "OCR_TEST_IMAGE_PAGES", "OCR_TEST_FAIL_PAGES", "OCR_TEST_FAIL"]) delete process.env[k];
       await prisma.job.deleteMany({});
     });
     const upload = async (name: string, content: Buffer) => {
@@ -742,6 +742,100 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
       expect((await s.view()).ocrRetry).toBe(false);
       expect(await runOcrJob(again)).toBe("unchanged");
       await expect(retryOcr(actor, file.id)).rejects.toBeInstanceOf(ValidationError);
+    });
+  });
+
+  describe("„Erneut lesen“, wenn sich keine Seite lesen ließ (Issue #182)", OCR_TIMEOUT, () => {
+    type OcrPayload = { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number; force?: boolean };
+    let run = 0;
+    afterEach(async () => {
+      for (const k of ["OCR_TEST_FAIL", "OCR_TEST_FAIL_PAGES", "OCR_TEST_EMPTY", "OCR_TEST_RASTER_DAMAGED_PAGES"]) delete process.env[k];
+      await prisma.job.deleteMany({});
+    });
+    const upload = async (name: string, content: Buffer) => {
+      const { user, actor } = await makeUser();
+      const project = await makeProject(user.id);
+      const file = await createFile(actor, { projectId: project.id, name, content });
+      await prisma.job.deleteMany({});
+      await index("FILE", file.id);
+      const job = await prisma.job.findFirstOrThrow({ where: { type: "ocr.run", status: "PENDING" } });
+      await prisma.job.deleteMany({});
+      const view = async () => (await getSourceInsight(actor, "FILE", file.id))!;
+      return { actor, file, payload: job.payload as OcrPayload, view, line: async () => ocrLine(await view()) };
+    };
+    const scan = (count: number) => upload("scan.pdf", Buffer.concat([makePdf(Array.from({ length: count }, () => [])), Buffer.from(`\n% OCR-TEST unlesbar ${++run}\n`)]));
+    const tiff = (count: number) => upload("fax.tif", makeTiff(count, `OCR-TEST unlesbar ${++run}`));
+    type Upload = Awaited<ReturnType<typeof upload>>;
+    /** Knopf und Dienst müssen dasselbe sagen. */
+    const expectRetry = async (s: Upload, allowed: boolean) => {
+      expect((await s.view()).ocrRetry).toBe(allowed);
+      if (!allowed) return expect(retryOcr(s.actor, s.file.id)).rejects.toBeInstanceOf(ValidationError);
+      expect(await retryOcr(s.actor, s.file.id)).toBe(true);
+      const job = await prisma.job.findFirstOrThrow({ where: { type: "ocr.run" } });
+      await prisma.job.deleteMany({});
+      return job.payload as OcrPayload;
+    };
+
+    it("Zeitlimit von tesseract, keine Seite gelesen: Knopf und neuer Lauf, der die Datei liest", async () => {
+      // Zwei Sekunden je Datei begrenzen auch die Seite; der Schein-tesseract bräuchte eine Minute.
+      const slow = { ...process.env, OCR_TIMEOUT_SECONDS: "2", OCR_TEST_DELAY_MS: "60000" };
+      const photo = await tiff(1);
+      expect(await runOcrJob(photo.payload, { env: slow })).toBe("empty");
+      expect(await photo.line()).toBe("Texterkennung: kein Text erkannt. Seite 1 ließ sich nicht lesen: Zeitlimit überschritten.");
+      await expectRetry(photo, true);
+
+      const s = await tiff(3);
+      expect(await runOcrJob(s.payload, { env: slow })).toBe("empty");
+      expect(await s.line()).toBe("Texterkennung: kein Text erkannt. Seite 1 ließ sich nicht lesen: Zeitlimit überschritten. Zeitlimit erreicht: 0 von 3 Seiten erkannt.");
+      const again = (await expectRetry(s, true))!;
+      // Ohne `force` liest die App weiterhin nichts von selbst neu.
+      expect(await runOcrJob(s.payload)).toBe("unchanged");
+      expect(await runOcrJob(again)).toBe("done");
+      expect(await s.line()).toBe("Text per Texterkennung gelesen (3 Seiten, regelbasiert ohne KI).");
+      await expectRetry(s, false);
+      expect(await runOcrJob(again)).toBe("unchanged");
+    });
+
+    it("Fehler oder zerstörte Bilddaten an allen Seiten eines PDFs: ebenso", async () => {
+      process.env.OCR_TEST_FAIL = "1";
+      const failed = await scan(2);
+      expect(await runOcrJob(failed.payload)).toBe("empty");
+      await expectRetry(failed, true);
+      delete process.env.OCR_TEST_FAIL;
+      process.env.OCR_TEST_RASTER_DAMAGED_PAGES = "alle";
+      const damaged = await scan(2);
+      expect(await runOcrJob(damaged.payload)).toBe("empty");
+      await expectRetry(damaged, true);
+    });
+
+    it("sauberer Lauf ohne Fund: kein Knopf, auch wenn einzelne Seiten unlesbar waren", async () => {
+      process.env.OCR_TEST_EMPTY = "1";
+      const s = await scan(2);
+      expect(await runOcrJob(s.payload)).toBe("empty");
+      expect(await s.line()).toBe("Texterkennung: kein Text erkannt.");
+      await expectRetry(s, false);
+      expect(await runOcrJob({ ...s.payload, force: true })).toBe("unchanged");
+
+      process.env.OCR_TEST_FAIL_PAGES = "1";
+      const mixed = await scan(2);
+      expect(await runOcrJob(mixed.payload)).toBe("empty");
+      expect(await mixed.line()).toContain("Seite 1 ließ sich nicht lesen");
+      await expectRetry(mixed, false);
+    });
+
+    it("teilweise gelesen: wie bisher kein Knopf, Seitenzahl und Hinweis unverändert", async () => {
+      process.env.OCR_TEST_FAIL_PAGES = "2";
+      const s = await scan(3);
+      expect(await runOcrJob(s.payload)).toBe("partial");
+      expect(await s.line()).toMatch(/^Text per Texterkennung gelesen \(3 Seiten, regelbasiert ohne KI\) — Seite 2 ließ sich nicht lesen: /);
+      await expectRetry(s, false);
+    });
+
+    it("schon vor dem Update gespeichert: Der Knopf erscheint ohne neuen Lauf", async () => {
+      const s = await tiff(1);
+      await prisma.fileOcr.create({ data: { fileId: s.file.id, sha256: s.file.sha256, state: "DONE", pages: [], pageCount: 1, pagesDone: 1, message: "Seite 1 ließ sich nicht lesen: Zeitlimit überschritten.", durationMs: 1 } });
+      const again = (await expectRetry(s, true))!;
+      expect(await runOcrJob(again)).toBe("done");
     });
   });
 

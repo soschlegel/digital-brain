@@ -14,7 +14,8 @@
  * nur `spawn` mit fester Argumentliste, nur geprüfte Pfade unter DATA_DIR,
  * minimale Umgebung, nice 19, ein Thread (OMP_THREAD_LIMIT=1), Zeitlimit je
  * Seite und je Datei, Seitenzahl begrenzt. Was nach dem Zeitlimit fehlt,
- * bleibt ohne Text (Meldung am Ergebnis); ein Wiederholen würde nichts ändern.
+ * bleibt ohne Text (Meldung am Ergebnis). Von selbst wiederholt die App nichts;
+ * ließ sich gar keine Seite lesen, geht es mit „Erneut lesen“ (`retryOcr`).
  */
 import { randomUUID } from "node:crypto";
 import { mkdir, rm } from "node:fs/promises";
@@ -33,7 +34,7 @@ import { requestIndex } from "@/lib/rag/indexing";
 import { assertDataPath, runTool, ToolError } from "@/lib/transcription/tools";
 
 import { OCR_DPI, OCR_IMAGE_TYPES, OCR_LANGUAGES, OCR_MAX_IMAGE_BYTES, OCR_PAGE_TIMEOUT_MS, ocrBin, ocrMaxPages, ocrTimeoutMs } from "./config";
-import { joinNotes, limitNote, unreadableNote, type PageFailure } from "./notes";
+import { joinNotes, limitNote, noteSaysNothingRead, unreadableNote, type PageFailure } from "./notes";
 import { knownPageCount, type OcrPage } from "./pages";
 import { DAMAGED_PAGE, rasterizePage } from "./raster";
 import { isOcrEnabled, ocrStatus } from "./settings";
@@ -47,8 +48,8 @@ declare module "@/lib/jobs/types" {
      * Texterkennung einer Datei (lib/ocr/run.ts). `pages`: Seiten ohne Textebene
      * (PDF, ab 1), höchstens bis zur Seitengrenze; `pagesTotal`: wie viele es
      * vor dem Kürzen waren (nur, wenn gekürzt wurde; fehlt in alten Aufträgen).
-     * `force`: „Erneut lesen“ — auch, wenn für den Inhalt schon ein Fehlschlag
-     * gespeichert ist (ein Ergebnis mit Text bleibt).
+     * `force`: „Erneut lesen“ — auch, wenn für den Inhalt schon ein Ergebnis
+     * ohne gelesene Seite gespeichert ist (`ocrReadNothing`; jedes andere bleibt).
      */
     "ocr.run": OcrPayload;
   }
@@ -147,23 +148,41 @@ async function isBeingRead(fileId: string): Promise<boolean> {
   return (await prisma.job.count({ where: { type: { in: ["ocr.run", "llm.vision"] }, status: { in: ["PENDING", "RUNNING"] }, payload: { path: ["fileId"], equals: fileId } } })) > 0;
 }
 
+type OcrResult = { sha256: string; state: string; pages: unknown; pagesDone: number; pageCount: number; message: string | null };
+
+/** Felder für `ocrReadNothing`. */
+const RESULT_SELECT = { sha256: true, state: true, pages: true, pagesDone: true, pageCount: true, message: true } as const;
+
+/**
+ * Ließ sich keine einzige Seite lesen (fehlgeschlagen, oder jede versuchte
+ * Seite scheiterte, etwa am Zeitlimit)? Die eine Regel für „Erneut lesen“:
+ * Knopf, Dienst und Lauf fragen hier. Ein sauberer Lauf ohne Fund (Foto ohne
+ * Schrift) zählt nicht: Er fände wieder nichts.
+ */
+export function ocrReadNothing(r: Omit<OcrResult, "sha256">): boolean {
+  if (r.state === "FAILED") return true;
+  // Ohne Meldung war nichts zu lesen (PDF ohne Seiten).
+  if (r.message === null || (Array.isArray(r.pages) && r.pages.length > 0)) return false;
+  return r.pagesDone === 0 || noteSaysNothingRead(r.message, r);
+}
+
 /** Kann „Erneut lesen“ an dieser Datei angeboten werden? (ohne Rechteprüfung und ohne Blick auf laufende Aufträge — beides macht der Aufrufer) */
-export async function ocrRetryAvailable(f: { name: string; mimeType: string; size: number; sha256: string }, ocr: { sha256: string; state: string } | null): Promise<boolean> {
-  return ocr?.sha256 === f.sha256 && ocr.state === "FAILED" && (await ocrBlocker(f)) === null;
+export async function ocrRetryAvailable(f: { name: string; mimeType: string; size: number; sha256: string }, ocr: OcrResult | null): Promise<boolean> {
+  return ocr?.sha256 === f.sha256 && ocrReadNothing(ocr) && (await ocrBlocker(f)) === null;
 }
 
 /**
  * „Erneut lesen“ (EDITOR, nicht im Archiv): stellt die Texterkennung einer
- * Datei neu ein, für deren Inhalt ein Fehlschlag gespeichert ist (Issue #180).
- * Der Fehlschlag bleibt stehen, bis der neue Lauf ihn ersetzt. Liefert false,
+ * Datei neu ein, von deren Inhalt sich keine Seite lesen ließ (`ocrReadNothing`,
+ * Issues #180, #182). Das alte Ergebnis bleibt stehen, bis der neue Lauf ihn ersetzt. Liefert false,
  * wenn die Datei schon gelesen wird.
  */
 export async function retryOcr(actor: Actor, fileId: string): Promise<boolean> {
-  const f = await prisma.fileEntry.findUnique({ where: { id: fileId }, select: { id: true, name: true, mimeType: true, size: true, sha256: true, projectId: true, topicId: true, ocr: { select: { sha256: true, state: true } } } });
+  const f = await prisma.fileEntry.findUnique({ where: { id: fileId }, select: { id: true, name: true, mimeType: true, size: true, sha256: true, projectId: true, topicId: true, ocr: { select: RESULT_SELECT } } });
   if (!f) throw new NotFoundError("Datei nicht gefunden.");
   await requireContentRole(actor, { projectId: f.projectId, topicId: f.topicId }, "EDITOR", { changes: true });
   if (await isBeingRead(f.id)) return false;
-  if (f.ocr?.sha256 !== f.sha256 || f.ocr.state !== "FAILED") throw new ValidationError("Bei dieser Datei ist keine fehlgeschlagene Texterkennung gespeichert.");
+  if (f.ocr?.sha256 !== f.sha256 || !ocrReadNothing(f.ocr)) throw new ValidationError("Bei dieser Datei ist keine fehlgeschlagene Texterkennung gespeichert.");
   const blocker = await ocrBlocker(f);
   if (blocker) throw new ValidationError(blocker);
   const job = await enqueue("ocr.run", { fileId: f.id, sha256: f.sha256, force: true }, { dedupeKey: ocrDedupeKey(f.id), maxAttempts: 2 });
@@ -208,10 +227,10 @@ function tiffPageMissing(stderr: string, page: number): boolean {
 
 export async function runOcrJob(payload: OcrPayload, opts: OcrRunOptions = {}): Promise<OcrOutcome> {
   const env = { ...(opts.env ?? process.env), OMP_THREAD_LIMIT: "1" };
-  const f = await prisma.fileEntry.findUnique({ where: { id: payload.fileId }, include: { ocr: { select: { sha256: true, state: true } }, project: { select: { archivedAt: true } }, topic: { select: { archivedAt: true } } } });
+  const f = await prisma.fileEntry.findUnique({ where: { id: payload.fileId }, include: { ocr: { select: RESULT_SELECT }, project: { select: { archivedAt: true } }, topic: { select: { archivedAt: true } } } });
   if (!f || f.project.archivedAt || f.topic?.archivedAt) return "gone";
   // Inhalt inzwischen ersetzt: die neue Version bringt ihren eigenen Auftrag mit.
-  if (f.sha256 !== payload.sha256 || (f.ocr?.sha256 === f.sha256 && !(payload.force && f.ocr.state === "FAILED"))) return "unchanged";
+  if (f.sha256 !== payload.sha256 || (f.ocr?.sha256 === f.sha256 && !(payload.force && ocrReadNothing(f.ocr)))) return "unchanged";
   if (!(await isOcrEnabled())) return "disabled";
   if (!(await blobExists(f.sha256))) return "gone";
   const isPdf = fileKind(f.name, f.mimeType) === "pdf";
@@ -237,6 +256,8 @@ export async function runOcrJob(payload: OcrPayload, opts: OcrRunOptions = {}): 
   await mkdir(work, { recursive: true });
   const found: OcrPage[] = [];
   let done = 0;
+  // Seiten, die tesseract ohne Fehler durchging, auch ohne Fund; `done` zählt gescheiterte mit.
+  let clean = 0;
   let timedOut: string | null = null;
   let pastEnd = false;
   let rastered = 0;
@@ -246,7 +267,7 @@ export async function runOcrJob(payload: OcrPayload, opts: OcrRunOptions = {}): 
     for (const page of wanted) {
       const left = deadline - Date.now();
       if (left <= 1000) {
-        timedOut = `Zeitlimit erreicht: ${done} von ${total ?? wanted.length} Seiten erkannt.`;
+        timedOut = `Zeitlimit erreicht: ${clean ? done : 0} von ${total ?? wanted.length} Seiten erkannt.`;
         break;
       }
       const timeoutMs = Math.min(left, OCR_PAGE_TIMEOUT_MS);
@@ -279,6 +300,7 @@ export async function runOcrJob(payload: OcrPayload, opts: OcrRunOptions = {}): 
           failures.push({ page, reason: DAMAGED_PAGE });
           continue;
         }
+        clean++;
         // Mehrere Seiten, die `tiffPageCount` nicht sah: tesseract liest alle und trennt sie mit Seitenvorschub.
         if (!isPdf && !multiTiff) done += res.stdout.match(/\f/g)?.length ?? 0;
       } catch (err) {
@@ -305,7 +327,8 @@ export async function runOcrJob(payload: OcrPayload, opts: OcrRunOptions = {}): 
     await saveOcr(f.id, f.sha256, { state: "FAILED", pages: [], pageCount: wanted.length, pagesDone: 0, message, durationMs: Date.now() - started });
     return "failed";
   }
-  await saveOcr(f.id, f.sha256, { state: "DONE", pages: found, pageCount: wanted.length, pagesDone: done, message, durationMs: Date.now() - started });
+  // Keine Seite gelesen: 0, daran erkennt `ocrReadNothing` den Fall. Der Zustand bleibt DONE, sonst fehlte die Meldung neben einem späteren KI-Ergebnis.
+  await saveOcr(f.id, f.sha256, { state: "DONE", pages: found, pageCount: wanted.length, pagesDone: clean ? done : 0, message, durationMs: Date.now() - started });
   // Neuer Text → neu indexieren (nur dann: der Index des NAS ist teuer).
   if (found.length > 0) await requestIndex("FILE", f.id);
   return found.length === 0 ? "empty" : message ? "partial" : "done";

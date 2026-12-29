@@ -277,8 +277,8 @@ hervorgehobene Geldbeträge und per Prüfziffer bestätigte IBANs sowie
 erkannte Termine, die sich wie bei Notizen nach Bestätigung in den Kalender
 übernehmen lassen. Gescannte PDFs und Fotos (auch TIFF) liest eine **Texterkennung**
 lokal auf dem Server (Tesseract, Deutsch und Englisch, in der Administration
-abschaltbar, mit Grenzen für Seiten und Laufzeit, nach einem Fehlschlag mit
-„Erneut lesen“ neu zu starten); ihr Text wird
+abschaltbar, mit Grenzen für Seiten und Laufzeit, mit „Erneut lesen“
+neu zu starten, wenn sich keine Seite lesen ließ); ihr Text wird
 durchsuchbar. Der Bestand wird nach einem Update gedrosselt nachgezogen.
 Textauszug und Einbetten laufen im Worker in eigenen Threads, sodass große
 PDFs andere Hintergrundarbeit nicht aufhalten.

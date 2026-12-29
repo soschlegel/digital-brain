@@ -8,8 +8,8 @@
  *
  * Wo am Ort eingeschaltet, ergänzen KI-Vorschläge (lib/llm/suggest.ts) die
  * Termine und schlagen Aufgaben vor; Scans und Fotos lassen sich mit dem
- * Bildmodell lesen (lib/llm/vision.ts, „Mit KI lesen“). Eine fehlgeschlagene
- * Texterkennung startet „Erneut lesen“ neu (lib/ocr/run.ts).
+ * Bildmodell lesen (lib/llm/vision.ts, „Mit KI lesen“). Konnte die
+ * Texterkennung keine Seite lesen, startet „Erneut lesen“ sie neu (lib/ocr/run.ts).
  */
 import { readWithAiAction, retryOcrAction } from "@/app/(app)/projekte/llm-actions";
 import { ActionForm } from "@/components/action-form";

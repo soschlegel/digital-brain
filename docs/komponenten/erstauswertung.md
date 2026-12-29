@@ -216,15 +216,28 @@ sie sind nicht vorgesehen.
   Eine eingebettete Vorschau zählt als Seite (wie bei Tesseract). Das Bildmodell nimmt TIFF
   (und BMP) nicht an, „Mit KI lesen“ gibt es dort nicht. Früher hochgeladene
   TIFF liest „Neu indexieren“.
-- **„Erneut lesen“** (Issue #180): Ein `FAILED` für denselben Inhalt liest die
-  App nicht von selbst neu. Der Knopf in der Erstauswertung (`retryOcr`) stellt
+- **„Erneut lesen“** (Issues #180, #182): Ließ sich von einer Datei **keine Seite
+  lesen**, liest die App denselben Inhalt nicht von selbst neu. Der Knopf in der Erstauswertung (`retryOcr`) stellt
   `ocr.run` mit `force` ein; ohne Seitenliste, der Lauf bestimmt die Seiten ohne
   Textebene selbst (`textlessPages`, gemeinsam mit „Mit KI lesen“). `force` wirkt
-  nur über einen Fehlschlag hinweg, nie über ein Ergebnis; der Fehlschlag bleibt
+  nur über ein solches Ergebnis hinweg, nie über ein anderes; das alte bleibt
   stehen, bis der neue Lauf ihn ersetzt. Kein Knopf und kein neuer Auftrag,
   solange `ocr.run` oder `llm.vision` für die Datei ansteht, die Erkennung
-  ausgeschaltet ist oder ein Programm fehlt. „Kein Text erkannt“ (`DONE`, auch mit
-  unlesbaren Seiten) bietet den Knopf nicht.
+  ausgeschaltet ist oder ein Programm fehlt.
+  Wann „keine Seite gelesen“ gilt, entscheidet allein `ocrReadNothing`
+  (`lib/ocr/run.ts`) für Knopf, Dienst und Lauf: `FAILED`, oder `DONE` ohne Text,
+  bei dem jede versuchte Seite scheiterte (Zeitlimit, Fehler von Tesseract,
+  beschädigt); der Lauf speichert dann `pagesDone: 0`. Ein sauberer Lauf ohne Fund
+  bekommt den Knopf nicht, auch nicht, wenn daneben einzelne Seiten unlesbar
+  waren. Der Zustand bleibt in diesem Fall `DONE` („kein Text erkannt“ mit
+  Hinweis): So steht der Hinweis auch neben einem späteren KI-Ergebnis
+  (`ocrMessage`), und alte wie neue Ergebnisse sehen gleich aus. Ergebnisse von
+  vor Issue #182 zählten gescheiterte Seiten in `pagesDone` mit; dort liest
+  `noteSaysNothingRead` (`lib/ocr/notes.ts`) die Zahl aus dem Hinweis. Wer dessen
+  Wortlaut ändert, muss die alte Form dort weiter erkennen. Ohne Knopf bleiben
+  nicht eindeutige Altfälle: mehrseitige PDFs von vor Issue #173 (der Hinweis
+  nannte nur eine Seite) und Läufe, die das Zeitlimit je Datei nach verschiedenen
+  Fehlern beendete.
 - **Bahn:** `ocr.run` läuft auf der Bahn für lange Läufe zusammen mit
   `transcription.run` (`TRANSCRIPTION_CONCURRENCY`, Standard 1); der
   Handler frischt die Sperre minütlich auf.
@@ -281,7 +294,7 @@ Kein MCP-Werkzeug für Eckdaten, Texterkennung oder „Neu indexieren“; der Ku
 Detailseite von Datei und Link: Abschnitt **Kurzfassung** (Hinweis
 „regelbasiert, ohne KI“) und darunter **Erstauswertung**
 (`components/insights/insight-panel.tsx`): Eckdaten, Stand der
-Texterkennung (lädt sich während des Laufs neu; nach einem Fehlschlag **Erneut
+Texterkennung (lädt sich während des Laufs neu; ließ sich keine Seite lesen, **Erneut
 lesen**), Beträge und IBANs
 hervorgehoben (`<mark>`), aufklappbare Zeile „n Termine erkannt“.
 
@@ -318,7 +331,10 @@ Texterkennung läuft ohnehin in Kindprozessen.
   an der Grenze, alter Auftrag), weitere Lesegrenzen (Issue #173: einzelne
   Scanseiten, großes Foto und fremdes Format, mehrere unlesbare Seiten, ohne
   Seitenliste, neue Version, langer Text), einzelne kaputte Seiten und TIFF
-  (Issue #176), Seitengrenze bei TIFF und „Erneut lesen“ (Issue #180).
+  (Issue #176), Seitengrenze bei TIFF und „Erneut lesen“ (Issue #180), auch nach
+  Zeitlimit an allen Seiten, nicht nach leerem Lauf (Issue #182).
+- `tests/insights/ocr-read-nothing.test.ts`: die Regel dafür an gespeicherten
+  Ergebnissen, auch in den Wortlauten früherer Fassungen.
 - `tests/insights/tiff.test.ts`: Seitenzahl eines TIFF (beide Bytefolgen,
   BigTIFF, Kreis, abgeschnitten).
 - `tests/rag/compute-thread.test.ts`, `tests/db/worker-responsive.db.test.ts` (Issue #60).
@@ -326,6 +342,7 @@ Texterkennung läuft ohnehin in Kindprozessen.
   Termin, Betrag, IBAN; Termin in den Kalender (Link); Scan → Texterkennung
   mit Schein-Programmen → Text auffindbar; TIFF ohne Vorschau, aber gelesen;
   mehrseitiges TIFF; fehlgeschlagen → „Erneut lesen“ → gelesen;
+  keine Seite lesbar → ebenso, leeres PDF ohne Knopf;
   Schalter in der Administration.
 
 **Einmal von Hand im Image geprüft** (29.12.2026, Tesseract 5.3.0, pdftoppm
