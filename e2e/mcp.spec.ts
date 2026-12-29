@@ -8,7 +8,7 @@ type RpcResult = {
     content?: Array<{ type: string; text?: string }>;
     structuredContent?: Record<string, unknown>;
     isError?: boolean;
-    serverInfo?: { name: string };
+    serverInfo?: { name: string; version: string };
     instructions?: string;
   };
   error?: { code: number; message: string };
@@ -69,6 +69,7 @@ test("MCP: Key anlegen, verbinden, Notiz per Werkzeug anlegen, in UI und Suche f
     });
     expect(init.status).toBe(200);
     expect(init.body.result?.serverInfo?.name).toBe("digital-brain");
+    expect(init.body.result?.serverInfo?.version).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
     expect(init.body.result?.instructions).toContain("list_projects");
 
     const tools = (await rpc(api, key, "tools/list")).body.result?.tools?.map((t) => t.name) ?? [];

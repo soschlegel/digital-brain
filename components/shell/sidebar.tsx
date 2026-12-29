@@ -39,7 +39,7 @@ export type ShellNavItem = NavItem & {
   countLabel?: string;
 };
 
-export type AccountProps = { name: string | null; email: string; items: NavItem[]; signOut: () => Promise<void> };
+export type AccountProps = { name: string | null; email: string; version: string | null; items: NavItem[]; signOut: () => Promise<void> };
 
 /** Zähler am Punkt: rot für Überfälliges (`badge`), sonst grau (`count`). */
 function Counts({ it }: { it: ShellNavItem }) {

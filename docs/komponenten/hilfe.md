@@ -88,7 +88,8 @@ verschieben.
   (liest die Datei vom Arbeitsverzeichnis, Produktion: einmal). Das
   Dockerfile kopiert `CHANGELOG.md` ins Image; `.dockerignore` lässt sie als
   einzige Markdown-Datei der obersten Ebene neben der README durch.
-- **Seite** `/neuigkeiten`: alle Releases. Die Betreiberhinweise („Für den
+- **Seite** `/neuigkeiten`: oben „Du nutzt Version …“ (`appVersion`,
+  [betrieb.md](betrieb.md#image-dockerfile)), darunter alle Releases. Die Betreiberhinweise („Für den
   Betrieb (nur für Admins sichtbar)“) erscheinen nur für Admins; für alle
   anderen werden sie serverseitig gar nicht ausgeliefert.
 - **Hinweis „Was ist neu?“** (`components/release-notes/whats-new-notice.tsx`,
@@ -195,7 +196,8 @@ existiert.
   erkannten Betreiberhinweisen).
 - `e2e/hilfe.spec.ts`: Hilfe erreichbar (Desktop über das Konto-Menü der Seitenleiste, Mobil über „Mehr“),
   Kontextlink führt zum Abschnitt, Admin-Thema nur für Admins,
-  Neuigkeiten, Hinweis erscheint einmal, Betreiberhinweise nur für Admins.
+  Neuigkeiten, Hinweis erscheint einmal, Betreiberhinweise nur für Admins,
+  laufende Version (ohne Anmeldung nirgends).
 
 ## Bilder zu Wiedervorlage, Archiv, Auswahl, Eingang, Diktat und ruhiger Startansicht
 

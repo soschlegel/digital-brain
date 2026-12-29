@@ -2,7 +2,8 @@
  * Anwender-Hilfe und „Was ist neu?“ (docs/komponenten/hilfe.md): Hilfe
  * erreichbar (Desktop und Handy über „Mehr“), Kontextlinks führen zum
  * richtigen Abschnitt, das Admin-Thema nur für Admins, Neuigkeiten aus dem
- * CHANGELOG, der einmalige Hinweis und die Betreiberhinweise nur für Admins.
+ * CHANGELOG, der einmalige Hinweis und die Betreiberhinweise nur für Admins,
+ * die laufende Version (nur angemeldet).
  *
  * Der Dev-Login merkt das neueste Release schon als gesehen; die Tests zum
  * Hinweis löschen dieses Cookie, um einen Nutzer „nach dem Update“ zu spielen.
@@ -18,6 +19,13 @@ import { createProject, inviteUser, loggedInPage, loginAsAdmin, openAccountMenu,
 function latestTitle(): string {
   const text = readFileSync(path.join(process.cwd(), "CHANGELOG.md"), "utf8");
   const m = /^## \d{4}-\d{2}-\d{2}\.\d+ — (.+?)(?: \(\[#\d+\]\([^)]*\)\))?\s*$/m.exec(text);
+  if (!m) throw new Error("kein Release im CHANGELOG");
+  return m[1];
+}
+
+/** Kennung des neuesten Release — die Version, die die App anzeigt. */
+function latestVersion(): string {
+  const m = /^## (\d{4}-\d{2}-\d{2}\.\d+) — /m.exec(readFileSync(path.join(process.cwd(), "CHANGELOG.md"), "utf8"));
   if (!m) throw new Error("kein Release im CHANGELOG");
   return m[1];
 }
@@ -125,6 +133,32 @@ test("Neuigkeiten zeigen den neuesten Eintrag; Betreiberhinweise nur für Admins
   await u.context().close();
 });
 
+test("Laufende Version: Konto-Menü und Neuigkeiten für alle, Administration nur Admins, ohne Anmeldung nirgends", async ({ page, browser }) => {
+  const version = latestVersion();
+  await loginAsAdmin(page);
+  await page.goto("/verwaltung");
+  await expect(page.getByTestId("build-version")).toHaveText(version);
+  // Ohne die Angaben aus dem Image-Bau: Rückfall statt Fehler.
+  await expect(page.getByTestId("build-local")).toContainText("lokaler Stand");
+
+  const member = `version-${uid()}@example.test`;
+  await inviteUser(page, member);
+  const u = await loggedInPage(browser, member);
+  await u.goto("/neuigkeiten");
+  await expect(u.getByTestId("news-version")).toHaveText(`Du nutzt Version ${version}.`);
+  await openAccountMenu(u);
+  await expect(u.getByTestId("app-version")).toHaveText(`Version ${version}`);
+  await u.context().close();
+
+  const anon = await browser.newContext();
+  const visitor = await anon.newPage();
+  for (const url of ["/login", "/datenschutz", `/s/${"x".repeat(43)}`, "/api/health"]) {
+    await visitor.goto(url);
+    expect(await visitor.content(), url).not.toContain(version);
+  }
+  await anon.close();
+});
+
 test("Der Hinweis „Was ist neu?“ erscheint einmal und bleibt nach dem Wegklicken weg", async ({ page, browser }) => {
   const title = latestTitle();
   const member = `hinweis-${uid()}@example.test`;
@@ -180,6 +214,7 @@ test.describe("am Handy", () => {
     // Nicht in der Leiste selbst, sondern im Menü „Mehr“.
     await expect(bar.getByRole("link", { name: "Hilfe", exact: true })).toBeHidden();
     await bar.getByText("Mehr", { exact: true }).click();
+    await expect(page.getByTestId("app-version-mobile")).toHaveText(`Version ${latestVersion()}`);
     await page.getByTestId("bottom-nav-more").getByRole("link", { name: "Hilfe", exact: true }).click();
     await expect(page).toHaveURL(/\/hilfe$/);
     await expect(page.getByTestId("help-topics")).toBeVisible();

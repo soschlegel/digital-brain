@@ -29,7 +29,8 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   [unten](#navigation-selbst-bestimmen); Standard: Übersicht, Heute,
   Aufgaben, Notizen, Posteingang, Projekte, Transfer, Freigaben, Suche), Projektbaum
   (`nav` „Projekte“), unten das Konto-Menü (`AccountMenu` mit
-  `placement="up"`: Einstellungen, Hilfe, App installieren, für Admins
+  `placement="up"`: im Kopf Name, E-Mail und laufende Version
+  ([betrieb.md](betrieb.md#image-dockerfile)), darunter Einstellungen, Hilfe, App installieren, für Admins
   Verwaltung und Benutzerverwaltung, Abmelden).
 - **Heute:** springt nach `/#heute`. Graue Zahl = heute fällige plus
   überfällige Aufgaben (wie „Heute“ auf der Übersicht, auch stumme Orte),

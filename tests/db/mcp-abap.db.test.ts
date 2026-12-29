@@ -123,7 +123,9 @@ describe.skipIf(!hasTestDb)("MCP: ABAP-Werkzeuge", () => {
     expect((await call(client, "list_abap_objects", { repo_id: abapRepoId, package: "GIBTSNICHT" })).isError).toBe(true);
   });
 
-  it("get_abap_object: ganzes Objekt, Teile auf Wunsch, Basisinfo, Übersetzungen", async () => {
+  // Je Aufruf von get_abap_object starten mehrere git-Prozesse nacheinander (unter Windows rund 1 s). Alles in
+  // einem Test riss unter Last die 30 s (Issue #142) — deshalb je Frage ein eigener Test statt einer höheren Grenze.
+  it("get_abap_object: ganzes Objekt mit Metadaten und Quelltext, Rest nur genannt", async () => {
     const client = await connect(readKey);
     const kern = await call(client, "get_abap_object", { repo_id: abapRepoId, type: "clas", name: "zcl_zdemo_kern" });
     expect(kern.isError).toBeFalsy();
@@ -138,13 +140,19 @@ describe.skipIf(!hasTestDb)("MCP: ABAP-Werkzeuge", () => {
     expect(parts[0].content).toContain("METHOD gruss.");
     expect(kern.text).toContain("Not included: translations, xml");
     expect(kern.text).toContain("<<<DATA");
+  });
 
+  it("get_abap_object: Übersetzungen auf Wunsch, per Kennung", async () => {
+    const client = await connect(readKey);
     const withI18n = await call(client, "get_abap_object", { repo_id: abapRepoId, key: "src/core/zcl_zdemo_kern.clas", parts: ["translations"] });
     const tr = (withI18n.data.parts as Array<{ kind: string; content?: string; language?: string }>).find((p) => p.kind === "translations")!;
     expect(tr).toMatchObject({ language: "DE" });
     expect(tr.content).toContain('"Hello" => "Hallo"');
     expect(withI18n.data.metadata).toBeNull();
+  });
 
+  it("get_abap_object: CDS mit Basisinfo und Paketpfad", async () => {
+    const client = await connect(readKey);
     const cds = await call(client, "get_abap_object", { repo_id: abapRepoId, type: "DDLS", name: "ZI_ZDEMO_AUFTRAG" });
     const bi = (cds.data.parts as Array<{ kind: string; content?: string }>).find((p) => p.kind === "baseinfo")!;
     expect(bi.content).toContain("FROM: ZDEMO_AUFTRAG");
@@ -154,11 +162,17 @@ describe.skipIf(!hasTestDb)("MCP: ABAP-Werkzeuge", () => {
       { folder: "src/core", name: "…_CORE", nameKind: "relative" },
       { folder: "src/core/model", name: "…_CORE_MODEL", nameKind: "relative" },
     ]);
+  });
 
+  it("get_abap_object: Metadaten und rohes XML einer Tabelle", async () => {
+    const client = await connect(readKey);
     const xml = await call(client, "get_abap_object", { repo_id: abapRepoId, key: "src/core/model/db/tab/zdemo_auftrag.tabl", parts: ["metadata", "xml"] });
     expect(xml.text).toContain("NUMMER");
     expect((xml.data.parts as Array<{ kind: string; content?: string }>)[0].content).toContain("DD02V");
+  });
 
+  it("get_abap_object: unbekanntes Objekt, fehlende Angaben, Pfad nach oben", async () => {
+    const client = await connect(readKey);
     expect((await call(client, "get_abap_object", { repo_id: abapRepoId, type: "CLAS", name: "ZCL_FEHLT" })).text).toContain("[NOT_FOUND]");
     expect((await call(client, "get_abap_object", { repo_id: abapRepoId })).text).toContain("[VALIDATION]");
     expect((await call(client, "get_abap_object", { repo_id: abapRepoId, key: "../../x.clas" })).isError).toBe(true);

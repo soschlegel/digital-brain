@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createProject, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, loginAsAdmin, uid, untilLive } from "./support/helpers";
 
 // Playwright blendet Rollbalken sonst aus; der Fehler mit dem waagerechten
 // Balken (#171) entstand erst durch die Breite des senkrechten.
@@ -12,7 +12,7 @@ test("Leiste bleibt beim Scrollen stehen, kein waagerechter Überlauf in der ein
   const tag = uid();
   for (let i = 0; i < 16; i++) await createProject(page, `Leiste ${tag} ${String(i).padStart(2, "0")}`);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/einstellungen/app");
+  await untilLive(page, () => page.goto("/einstellungen/app"));
   const sidebar = page.getByTestId("sidebar");
   const list = page.getByTestId("sidebar-scroll");
   await expect(sidebar).toHaveAttribute("data-collapsed", "0");
