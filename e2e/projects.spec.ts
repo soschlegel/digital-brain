@@ -62,6 +62,8 @@ test("doppelter Kurzname wird gemeldet", async ({ page }) => {
     await expand(page, "new-project-advanced");
     await page.locator("#new-project-slug").fill(slug);
     await page.getByRole("button", { name: "Projekt anlegen" }).click();
+    // Erst wenn das erste Projekt da ist: Das Laden der Seite in der zweiten Runde bräche das Anlegen sonst ab.
+    if (i === 0) await expect(page.getByTestId("project-title")).toHaveText("Dup 0");
   }
   await expect(formAlert(page)).toContainText("schon vergeben");
 });

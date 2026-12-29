@@ -9,7 +9,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, loginAsAdmin, uid, expand, setSwitch } from "./support/helpers";
+import { acceptDialogs, createProject, loginAsAdmin, uid, expand, setSwitch, untilSaved } from "./support/helpers";
 
 const TARGET = process.env.LINK_TARGET_URL ?? "";
 
@@ -94,7 +94,8 @@ test("Links abrufen: einschalten, Testseite abrufen und finden, interne Ziele bl
     await expect(page).toHaveURL(detailUrl);
 
     // Neu abrufen
-    await page.getByTestId("bookmark-fetch").getByRole("button", { name: "Neu abrufen" }).click();
+    // „FETCHED“ steht schon vom ersten Abruf da: erst die Antwort sagt, dass der neue eingereiht ist.
+    await untilSaved(page, () => page.getByTestId("bookmark-fetch").getByRole("button", { name: "Neu abrufen" }).click());
     await expect(page.getByTestId("bookmark-fetch")).toHaveAttribute("data-state", "FETCHED", { timeout: 60_000 });
 
     // Interne Adresse: blockiert, mit Grund

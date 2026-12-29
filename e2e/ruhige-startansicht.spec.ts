@@ -9,7 +9,7 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 
 import { fillNote } from "./support/editor";
-import { createProject, freshUser, uid } from "./support/helpers";
+import { createProject, freshUser, uid, untilSaved } from "./support/helpers";
 
 const slugOf = (url: string) => new URL(url).pathname.split("/")[2];
 
@@ -32,11 +32,8 @@ async function setupCalm(page: Page) {
   await expect(page.getByTestId("note-title")).toContainText("Haushalt");
 
   await page.goto("/einstellungen/darstellung");
-  // Auf die Antwort des Speicherns warten: Sonst kann der nächste Seitenaufruf
-  // die Einstellung noch nicht kennen (der Haken sitzt sofort, gespeichert ist später).
-  const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/einstellungen/darstellung"));
-  await page.getByTestId("start-view-form").getByLabel("Ruhig").check();
-  await saved;
+  // Der Haken sitzt sofort, gespeichert ist später.
+  await untilSaved(page, () => page.getByTestId("start-view-form").getByLabel("Ruhig").check());
   await expect(page.getByTestId("start-view-form").getByLabel("Ruhig")).toBeChecked();
 }
 
@@ -86,18 +83,13 @@ test("Desktop: ruhige Startansicht, keine Zähler, ganze Übersicht erreichbar, 
   const sw = user.getByTestId("switch-aehnliches");
   await expect(sw).toHaveAttribute("aria-checked", "true");
   // Der Schalter zeigt den neuen Stand sofort; erst nach der Antwort ist er gespeichert.
-  const switched = user.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/einstellungen/darstellung"));
-  await sw.click();
-  await switched;
+  await untilSaved(user, () => sw.click());
   await expect(sw).toHaveAttribute("aria-checked", "false");
   await user.reload();
   await expect(user.getByTestId("switch-aehnliches")).toHaveAttribute("aria-checked", "false");
 
   // Zurück auf „Übersicht (alles)“: alles wie vorher.
-  // Wie oben: erst nach der Antwort ist die Ansicht gespeichert.
-  const restored = user.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/einstellungen/darstellung"));
-  await user.getByTestId("start-view-form").getByLabel("Übersicht (alles)").check();
-  await restored;
+  await untilSaved(user, () => user.getByTestId("start-view-form").getByLabel("Übersicht (alles)").check());
   await expect(user.getByTestId("start-view-form").getByLabel("Übersicht (alles)")).toBeChecked();
   await user.goto("/");
   await expect(user.getByTestId("overview-tiles")).toBeVisible();

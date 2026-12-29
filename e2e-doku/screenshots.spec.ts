@@ -27,7 +27,7 @@ import { makePdf } from "../tests/support/fixtures";
 
 import { berlinDay, withDb } from "../e2e/support/db";
 import { fillNote, noteSource } from "../e2e/support/editor";
-import { acceptDialogs, createProject, createTopic, devLogin, expand, HOME_URL, inviteUser, loginAsAdmin, openAccountMenu, openMoreMenu, pickPlace, setSwitch } from "../e2e/support/helpers";
+import { acceptDialogs, createProject, createTopic, devLogin, expand, HOME_URL, inviteUser, loginAsAdmin, openAccountMenu, openMoreMenu, pickPlace, setSwitch, untilSaved } from "../e2e/support/helpers";
 import { fakeSubscription, stubPushManager } from "../e2e/support/push";
 
 const OUT = path.join(process.cwd(), "public", "hilfe-bilder");
@@ -332,7 +332,7 @@ flowchart LR
   // Farben verteilt die App selbst (seltenste zuerst); eine von Hand gewählt.
   await page.goto("/projekte/fotos/profil");
   await page.getByTestId("project-color-field").getByRole("radio", { name: "Graublau" }).check({ force: true });
-  await page.getByRole("button", { name: "Speichern" }).click();
+  await untilSaved(page, () => page.getByRole("button", { name: "Speichern" }).click());
   await expect(page.getByTestId("project-color-field").getByRole("radio", { name: "Graublau" })).toBeChecked();
   await page.goto(projectUrl);
   await page.getByTestId("project-pin").click();
@@ -350,7 +350,7 @@ flowchart LR
     const href = await page.getByTestId("sidebar").getByTestId("sidebar-projects").getByTestId("sidebar-project").filter({ hasText: name }).getByRole("link").first().getAttribute("href");
     await page.goto(`${href}/profil`);
     await page.getByTestId("project-icon-field").getByRole("radio", { name: icon, exact: true }).check({ force: true });
-    await page.getByRole("button", { name: "Speichern" }).click();
+    await untilSaved(page, () => page.getByRole("button", { name: "Speichern" }).click());
     await expect(page.getByTestId("project-icon-field").getByRole("radio", { name: icon, exact: true })).toBeChecked();
   }
 
@@ -922,7 +922,7 @@ flowchart LR
 
   // Ruhige Startansicht einschalten (gilt für Anna, auch am Handy).
   await page.goto("/einstellungen/darstellung");
-  await page.getByTestId("start-view-form").getByLabel("Ruhig").check();
+  await untilSaved(page, () => page.getByTestId("start-view-form").getByLabel("Ruhig").check());
   await expect(page.getByTestId("start-view-form").getByLabel("Ruhig")).toBeChecked();
 
   {

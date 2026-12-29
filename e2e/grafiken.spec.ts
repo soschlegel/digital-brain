@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, inviteUser, loggedInPage, loginAsAdmin, uid, expand } from "./support/helpers";
+import { acceptDialogs, createProject, inviteUser, loggedInPage, loginAsAdmin, uid, expand, untilSaved } from "./support/helpers";
 
 /** Legt über die Übersicht eine Grafik an und landet im Editor; liefert dessen Adresse. */
 async function createDiagram(page: Page, title: string, kind: "MERMAID" | "EXCALIDRAW", template?: string): Promise<string> {
@@ -228,7 +228,8 @@ test("Excalidraw: automatische Stände werden zusammengefasst, Speichern setzt e
   await expect(page.getByTestId("version-1")).toBeVisible();
 
   // Speichern ohne Änderung macht Version 3 fest; der nächste automatische Stand wird neu.
-  await page.getByRole("button", { name: "Speichern" }).click();
+  // „Version 3“ steht schon vorher da: auf die Antwort dieses Speicherns warten.
+  await untilSaved(page, () => page.getByRole("button", { name: "Speichern" }).click(), { method: "PUT", path: /^\/api\/grafiken\/[^/]+$/ });
   await expect(status).toContainText("Gespeichert (Version 3)");
   await page.goto(url);
   await expect(container.locator("canvas.interactive")).toBeVisible({ timeout: 30_000 });

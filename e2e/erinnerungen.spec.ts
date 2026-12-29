@@ -17,7 +17,7 @@ import { devices, expect, test, type Browser, type Page } from "@playwright/test
 
 import { berlinDay, withDb } from "./support/db";
 import { fillNote } from "./support/editor";
-import { devLogin, expand, HOME_URL, loginAsAdmin, uid, setSwitch } from "./support/helpers";
+import { devLogin, expand, HOME_URL, loginAsAdmin, uid, setSwitch, untilSaved } from "./support/helpers";
 import { fakeMessages, fakeSubscription, stubPushManager } from "./support/push";
 
 const SETTINGS = "/einstellungen/erinnerungen";
@@ -263,9 +263,9 @@ test("Heute auf der Übersicht, Zähler, Zeiten speichern, Ort stumm schalten", 
   await expect(prefs.getByText("Gespeichert.")).toBeVisible();
   for (const key of ["showContent", "includeUnassigned"]) {
     const sw = prefs.getByTestId(`reminder-switch-${key}`);
-    await sw.click();
-    await expect(sw).toHaveAttribute("aria-checked", "false");
+    await untilSaved(p, () => sw.click());
     await expect(sw).not.toHaveAttribute("aria-busy", "true");
+    await expect(sw).toHaveAttribute("aria-checked", "false");
   }
   await p.reload();
   await expect(prefs.getByLabel("Erinnerungszeit am Morgen")).toHaveValue("07:30");

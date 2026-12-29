@@ -1,4 +1,4 @@
-import { expect, type Browser, type Locator, type Page } from "@playwright/test";
+import { expect, type Browser, type Locator, type Page, type Request } from "@playwright/test";
 
 export const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "e2e-admin@example.test";
 
@@ -171,10 +171,48 @@ function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/**
+ * Führt `action` aus (Klick, Auswahl, Taste) und wartet, bis der Server das
+ * dadurch ausgelöste Speichern beantwortet hat. Nötig, wenn danach neu
+ * geladen, die Seite gewechselt oder in einem anderen Browser-Kontext
+ * nachgesehen wird und die Oberfläche den neuen Stand schon VOR der Antwort
+ * zeigt (Schalter, Auswahlfelder, Kästchen) — ein Neuladen bricht die Anfrage
+ * sonst ab. Regel: docs/komponenten/tests.md#warten-bis-gespeichert-ist.
+ *
+ * Erkannt wird die ANFRAGE, nicht irgendeine Antwort: Gehorcht wird vor der
+ * Aktion, und es zählt die erste passende Anfrage, die danach losgeht. Die
+ * Antwort einer schon vorher laufenden Anfrage zählt also nicht.
+ *  - Ohne `api`: eine Server Action der gerade offenen Seite — POST an deren
+ *    Pfad mit Kopfzeile `next-action` (oder, vor der Hydration, das
+ *    gewöhnliche Absenden des Formulars).
+ *  - Mit `api`: Speichern über einen Route-Handler, z. B.
+ *    `{ method: "PUT", path: /^\/api\/notizen\/[^/]+$/ }`.
+ *
+ * Grenzen: Löst die Seite im selben Augenblick von selbst eine weitere Server
+ * Action aus, lassen sich die beiden nicht unterscheiden; löst `action` mehrere
+ * aus, zählt die erste. Und „beantwortet“ heißt nicht „angenommen“: Lehnt die
+ * Action ab, kommt trotzdem Status 200. Was gespeichert ist, prüft weiterhin
+ * die Zusicherung danach.
+ */
+export async function untilSaved<T>(page: Page, action: () => Promise<T>, api?: { method: "POST" | "PUT" | "PATCH" | "DELETE"; path: RegExp }): Promise<T> {
+  const here = new URL(page.url()).pathname;
+  const matches = (r: Request) => {
+    const { pathname } = new URL(r.url());
+    if (api) return r.method() === api.method && api.path.test(pathname);
+    return r.method() === "POST" && pathname === here && (r.headers()["next-action"] !== undefined || r.isNavigationRequest());
+  };
+  const [request, result] = await Promise.all([page.waitForRequest(matches, { timeout: 15_000 }), action()]);
+  // Ohne Antwort (abgebrochen) 0; Umleitungen nach dem Speichern sind 303.
+  const status = (await request.response())?.status() ?? 0;
+  expect(status >= 200 && status < 400, `Speichern beantwortet mit ${status}: ${request.method()} ${request.url()}`).toBe(true);
+  return result;
+}
+
 /** Schalter (`role="switch"`) in `scope` auf den gewünschten Stand bringen und das Speichern abwarten. */
 export async function setSwitch(scope: Locator, on: boolean) {
   const sw = scope.getByRole("switch");
-  if ((await sw.getAttribute("aria-checked")) !== String(on)) await sw.click();
-  await expect(sw).toHaveAttribute("aria-checked", String(on));
+  if ((await sw.getAttribute("aria-checked")) !== String(on)) await untilSaved(scope.page(), () => sw.click());
+  // Erst danach vergleichen: Während des Speicherns zeigt er schon den gewünschten Stand, bei einer Ablehnung springt er zurück.
   await expect(sw).not.toHaveAttribute("aria-busy", "true");
+  await expect(sw).toHaveAttribute("aria-checked", String(on));
 }
