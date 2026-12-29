@@ -8,6 +8,7 @@ import { setPlaceLlm } from "@/lib/llm/placement";
 import { dismissAiTask, requestSuggestBackfill, takeAiTask, type SuggestSourceType } from "@/lib/llm/suggest";
 import { deleteSourceSummary, regenerateSourceSummary, requestSummaryBackfill, type SummarySourceType } from "@/lib/llm/summary";
 import { readFileWithAi } from "@/lib/llm/vision";
+import { retryOcr } from "@/lib/ocr/run";
 
 /** KI-Auswertung eines Projekts bzw. Topics setzen (Verwalter; Prüfung im Dienst). */
 export async function setPlaceLlmAction(projectId: string, topicId: string | null, _s: ActionState, form: FormData): Promise<ActionState> {
@@ -73,6 +74,16 @@ export async function readWithAiAction(fileId: string, _s: ActionState): Promise
   const res = await runAction(async () => {
     await readFileWithAi(await requireActor(), fileId);
     return { message: "Wird mit dem Bildmodell gelesen …" };
+  });
+  revalidatePath("/projekte", "layout");
+  return res;
+}
+
+/** „Erneut lesen“: fehlgeschlagene Texterkennung neu starten (EDITOR; Prüfung im Dienst). */
+export async function retryOcrAction(fileId: string, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const started = await retryOcr(await requireActor(), fileId);
+    return { message: started ? "Wird erneut gelesen …" : "Die Datei wird schon gelesen." };
   });
   revalidatePath("/projekte", "layout");
   return res;

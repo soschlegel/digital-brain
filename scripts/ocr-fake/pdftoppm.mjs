@@ -3,11 +3,14 @@
 // Erwartet `-f N -l N -r DPI -gray -png -singlefile <pdf> <ausgabe>` und legt
 // `<ausgabe>.png` an. Enthält das PDF die Markierung „OCR-TEST“, steht sie
 // auch im Bild (der Schein-tesseract „erkennt“ nur dann Text).
+// Steht „OCR-ERST-KAPUTT“ im PDF, scheitert der erste Aufruf für diesen Inhalt,
+// jeder weitere gelingt (E2E für „Erneut lesen“; nur für einseitige PDFs).
 //   OCR_TEST_RASTER_FAIL_PAGES  bei diesen Seiten Fehler (z. B. „2,4“; „alle“ = immer)
 //   OCR_TEST_RASTER_NO_FILE_PAGES  bei diesen Seiten Exit 0, aber kein Bild
 //   OCR_TEST_RASTER_DAMAGED_PAGES  bei diesen Seiten Exit 0, Fehlermeldung und leeres Bild (wie das echte Programm bei zerstörten Bilddaten)
 //   OCR_TEST_PAGES  Seitenzahl des „PDFs“ (Standard 100): darüber Fehler wie beim echten Programm
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 
 const args = process.argv.slice(2);
 if (args.includes("-v")) {
@@ -28,6 +31,15 @@ if (!existsSync(input)) {
 if (page > Number(process.env.OCR_TEST_PAGES ?? 100)) {
   console.error("Wrong page range given: the first page (" + page + ") can not be after the last page.");
   process.exit(99);
+}
+if (readFileSync(input).includes("OCR-ERST-KAPUTT")) {
+  // Merker im Arbeitsordner der Texterkennung (DATA_DIR der Tests), je Inhalt.
+  const marker = join(dirname(dirname(outBase)), `schein-${basename(input)}`);
+  if (!existsSync(marker)) {
+    writeFileSync(marker, "");
+    console.error("Syntax Error: Couldn't read page (Schein, erster Versuch)");
+    process.exit(1);
+  }
 }
 const listed = (name) => (process.env[name] ?? "").split(",").some((p) => p === "alle" || p === String(page));
 if (listed("OCR_TEST_RASTER_FAIL_PAGES")) {

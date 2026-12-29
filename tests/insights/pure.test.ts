@@ -11,7 +11,7 @@ import { htmlToPageText, isoDate } from "@/lib/bookmarks/page-text";
 import { parseSubject, subjectOf } from "@/lib/calendar/source-entries";
 import { mergeOcr } from "@/lib/content/sources";
 import { bookmarkAnalysisInput, languageCode } from "@/lib/insights/service";
-import { shortenedNote } from "@/lib/ocr/notes";
+import { cutOffNote, shortenedNote } from "@/lib/ocr/notes";
 import { cleanOcrText, ocrCandidate, pdftoppmArgs, tesseractArgs } from "@/lib/ocr/run";
 import { dataDir } from "@/lib/data-dir";
 
@@ -56,6 +56,9 @@ describe("Texterkennung (rein)", () => {
     expect(tesseractArgs(`${out}.png`)).toEqual([`${out}.png`, "stdout", "-l", "deu+eng", "--psm", "3"]);
     expect(() => tesseractArgs("/etc/passwd")).toThrow();
     expect(() => tesseractArgs("-l")).toThrow();
+    // Eine Seite eines mehrseitigen TIFF; tesseract zählt ab 0 (Issue #180).
+    expect(tesseractArgs(`${out}.png`, 3).slice(-2)).toEqual(["-c", "tessedit_page_number=2"]);
+    for (const bad of [0, 1.5, Number.NaN]) expect(() => tesseractArgs(`${out}.png`, bad)).toThrow();
     expect(() => pdftoppmArgs({ input: pdf, page: 0, outBase: out })).toThrow();
   });
 
@@ -86,6 +89,15 @@ describe("Texterkennung (rein)", () => {
     expect(doc).toEqual({ format: "pages", pages: ["Echte Textebene mit genug Zeichen auf Seite eins.", "", "OCR drei"] });
     expect(mergeOcr({ ok: false, reason: "x", scan: true }, [{ page: 1, text: "Foto-Text" }], "image")).toEqual({ format: "text", text: "Foto-Text" });
     expect(mergeOcr({ ok: false, reason: "x", scan: true, meta: { pageCount: 2 } }, [{ page: 2, text: "Zwei" }], "pdf")).toEqual({ format: "pages", pages: ["", "Zwei"] });
+  });
+});
+
+describe("Hinweis auf vorzeitiges Ende des Bildmodells (Issue #180)", () => {
+  it("nennt die Seiten, Bilder haben keine", () => {
+    expect(cutOffNote([], true)).toBeNull();
+    expect(cutOffNote([3], true)).toBe("Auf Seite 3 hat die KI vorzeitig aufgehört; der Text ist vermutlich unvollständig.");
+    expect(cutOffNote([1, 2, 4, 7], true)).toBe("Auf 4 Seiten (Seiten 1, 2, 4 und weitere) hat die KI vorzeitig aufgehört; der Text ist vermutlich unvollständig.");
+    expect(cutOffNote([1], false)).toBe("Die KI hat vorzeitig aufgehört; der Text ist vermutlich unvollständig.");
   });
 });
 

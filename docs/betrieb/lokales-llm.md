@@ -141,7 +141,9 @@ Container selbst — immer die LAN-Adresse des Rechners eintragen.
   Digital Brain nicht geprüft. Deutschsprachige Texte gelingen Modellen mit
   mehrsprachigem Training besser.
 - Modelle mit eingebautem „Nachdenken“ brauchen mehr Antwort-Token; dann
-  die Grenze **Antwort (Token)** erhöhen (z. B. 4096).
+  die Grenze **Antwort (Token)** erhöhen (z. B. 4096). Dasselbe hilft, wenn an
+  gelesenen Scans „hat die KI vorzeitig aufgehört“ steht: Eine volle Seite
+  braucht schnell mehr als 2000 Token.
 
 ## Verbrauch und Status
 

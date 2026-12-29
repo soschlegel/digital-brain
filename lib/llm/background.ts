@@ -18,7 +18,7 @@ import { JobDeferredError } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";
 
 import { DEFER_REASON_UNAVAILABLE, markEndpointFailure, markEndpointOk, recordUsage, release, tryAcquire, unavailableUntil, type UsageFeature } from "./availability";
-import { createLlmClient, type LlmClientDeps, type LlmRequest } from "./client";
+import { createLlmClient, stoppedAtLimit, type LlmClientDeps, type LlmRequest } from "./client";
 import { targetOf } from "./endpoints";
 import { LlmError } from "./errors";
 import { effectiveLlm, type Place } from "./placement";
@@ -40,7 +40,8 @@ export async function endpointForJob(place: Place, feature: LlmFeature, now = ne
   return endpoint;
 }
 
-export type SendResult = { kind: "ok"; text: string } | { kind: "moved" } | { kind: "failed"; message: string };
+/** `cutOff`: Das Modell hörte an seiner Längengrenze auf, der Text ist unvollständig. */
+export type SendResult = { kind: "ok"; text: string; cutOff: boolean } | { kind: "moved" } | { kind: "failed"; message: string };
 
 /**
  * Eine Anfrage an `endpoint` für den Inhalt an `place` — nur, wenn dort
@@ -67,7 +68,7 @@ export async function sendForPlace(opts: {
       const res = await client.complete(opts.request);
       await recordUsage(endpoint.id, opts.usage, res.usage);
       await markEndpointOk(endpoint.id);
-      return { kind: "ok", text: res.text };
+      return { kind: "ok", text: res.text, cutOff: stoppedAtLimit(res.stopReason) };
     } catch (err) {
       const e = err instanceof LlmError ? err : new LlmError("invalid");
       if (e.kind === "aborted") throw e;

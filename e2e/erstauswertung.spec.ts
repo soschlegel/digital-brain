@@ -11,7 +11,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { makePdf } from "../tests/support/fixtures";
+import { makePdf, makeTiff } from "../tests/support/fixtures";
 
 import { acceptDialogs, createProject, loginAsAdmin, uid, setSwitch } from "./support/helpers";
 
@@ -110,6 +110,39 @@ test("TIFF: keine Vorschau, aber gelesen", async ({ page }) => {
     await page.reload();
     await expect(page.getByTestId("insight-ocr")).toContainText("Text per Texterkennung gelesen (1 Seite", { timeout: 1000 });
   }).toPass({ timeout: 120_000 });
+});
+
+// Nur drei Seiten: je Seite ein Prozess mit niedrigster Priorität, unter Last Sekunden. Die Seitengrenze prüft tests/db/insights.db.test.ts.
+test("Mehrseitiges TIFF: Seite für Seite gelesen", async ({ page }) => {
+  test.setTimeout(180_000);
+  await loginAsAdmin(page);
+  await createProject(page, `E2E TIFF lang ${uid()}`);
+  await upload(page, "faxe.tif", makeTiff(3, `OCR-TEST ${uid()}`));
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByTestId("insight-ocr")).toContainText("Text per Texterkennung gelesen (3 Seiten", { timeout: 1000 });
+  }).toPass({ timeout: 120_000 });
+});
+
+test("Texterkennung fehlgeschlagen: „Erneut lesen“ startet sie neu", async ({ page }) => {
+  test.setTimeout(240_000);
+  await loginAsAdmin(page);
+  await createProject(page, `E2E Erneut lesen ${uid()}`);
+  // Der Schein-pdftoppm scheitert für diesen Inhalt nur beim ersten Mal.
+  await upload(page, "kaputt.pdf", Buffer.concat([makePdf([[]]), Buffer.from(`\n% OCR-TEST OCR-ERST-KAPUTT ${uid()}\n`)]));
+  const status = page.getByTestId("insight-ocr");
+  await expect(async () => {
+    await page.reload();
+    await expect(status).toHaveAttribute("data-state", "FAILED", { timeout: 1000 });
+  }).toPass({ timeout: 120_000 });
+  await expect(status).toContainText("Texterkennung fehlgeschlagen");
+
+  const retry = page.getByRole("button", { name: "Erneut lesen", exact: true });
+  await retry.click();
+  await expect(retry).toHaveCount(0);
+  // Die Seite lädt den Stand selbst nach.
+  await expect(status).toContainText("Text per Texterkennung gelesen (1 Seite", { timeout: 120_000 });
+  await expect(retry).toHaveCount(0);
 });
 
 test("Administration: Texterkennung aus- und wieder einschalten @pflicht", async ({ page }) => {

@@ -14,7 +14,7 @@ import { fileKind } from "@/lib/content/mime";
 import { NotFoundError } from "@/lib/errors";
 import { DEFER_REASON_UNAVAILABLE } from "@/lib/llm/availability";
 import { visionAvailableFor } from "@/lib/llm/vision";
-import { ocrImageProblem } from "@/lib/ocr/run";
+import { ocrImageProblem, ocrRetryAvailable } from "@/lib/ocr/run";
 import { prisma } from "@/lib/prisma";
 import { isScopeArchived } from "@/lib/projects/archive";
 import { getSource } from "@/lib/rag/sources";
@@ -51,6 +51,8 @@ export type InsightView = {
   vision: VisionView | null;
   /** Bild, das die Texterkennung nie liest (zu groß, fremdes Format): der Grund. */
   imageProblem: string | null;
+  /** „Erneut lesen“ möglich: Texterkennung dieser Fassung fehlgeschlagen, kein Lauf offen, Bearbeitungsrecht, nicht im Archiv. */
+  ocrRetry: boolean;
   canEdit: boolean;
   place: { projectId: string; topicId: string | null };
 };
@@ -127,6 +129,9 @@ export async function getSourceInsight(actor: Actor, sourceType: InsightSourceTy
         }
       : null;
 
+  const canEdit = role === "EDITOR" || role === "MANAGER";
+  const ocrRetry = Boolean(canEdit && !archived && !ocrJob && !visionJob && file && (await ocrRetryAvailable(file, ocrRow)));
+
   return {
     facts: stored?.facts ?? {},
     amounts: stored?.amounts ?? [],
@@ -135,7 +140,8 @@ export async function getSourceInsight(actor: Actor, sourceType: InsightSourceTy
     ocr,
     vision,
     imageProblem: file ? ocrImageProblem(file) : null,
-    canEdit: role === "EDITOR" || role === "MANAGER",
+    ocrRetry,
+    canEdit,
     place: { projectId: scope.projectId, topicId: scope.topicId },
   };
 }
