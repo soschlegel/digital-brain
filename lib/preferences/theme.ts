@@ -17,7 +17,7 @@ export type Theme = (typeof THEMES)[number];
 
 export const THEME_LABEL: Record<Theme, string> = { system: "Wie das System", hell: "Hell", dunkel: "Dunkel" };
 
-export const themeField = z.enum(THEMES);
+export const themeField = z.enum(THEMES, "Unbekanntes Farbschema.");
 
 /** Cookie mit der Wahl — nicht `HttpOnly`, weil `ThemeSync` es im Browser angleicht. */
 export const THEME_COOKIE = "db_design";
@@ -35,4 +35,4 @@ export function themeAttribute(theme: Theme): "hell" | "dunkel" | undefined {
 export const PROJECT_ORDERS = ["alphabetisch", "zuletzt"] as const;
 export type ProjectOrder = (typeof PROJECT_ORDERS)[number];
 export const PROJECT_ORDER_LABEL: Record<ProjectOrder, string> = { alphabetisch: "Alphabetisch", zuletzt: "Zuletzt benutzt zuerst" };
-export const projectOrderField = z.enum(PROJECT_ORDERS);
+export const projectOrderField = z.enum(PROJECT_ORDERS, "Unbekannte Reihenfolge.");

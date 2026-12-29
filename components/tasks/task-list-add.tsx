@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { addTaskToListAction } from "@/app/(app)/projekte/task-actions";
 import { actionFailure, MAYBE_ADDED } from "@/components/connection";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { runOwnChange } from "@/components/realtime/own-changes";
 import { PublicTopicNotice } from "@/components/shares/public-topic-notice";
 import { TASK_TEXT_MAX } from "@/lib/tasks/parse";
@@ -33,6 +34,8 @@ export function TaskListAdd({ noteId, listLine, anchor, publicTopic = false }: {
   const [failed, setFailed] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(0);
+  // Das Feld ist schon leer: Ein Neuladen nähme den Eintrag unbemerkt mit.
+  useLeaveGuard(pending > 0);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const input = useRef<HTMLInputElement>(null);
   // Nach dem Neuladen können sich Zeile und Wortlaut der Liste ändern

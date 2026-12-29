@@ -268,6 +268,13 @@ mit `{ method, path }` beschriebene Anfrage. Es belegt nur die Antwort, nicht
 die Annahme: Was gespeichert ist, prüft weiter die Zusicherung danach. In
 Schleifen auch an den Anfang der nächsten Runde denken (oft ein `goto`).
 
+Wer während des Speicherns neu lädt, löst die
+[Rückfrage beim Verlassen](oberflaeche.md#rückfrage-beim-verlassen) aus.
+Playwright nimmt `beforeunload` ohne eigenen `dialog`-Listener von selbst an;
+mit Listener muss der sie annehmen (`acceptDialogs`), sonst steht der Test.
+Nach dem Ablehnen kehrt `page.reload()` nicht zurück: dafür
+`location.reload()` in der Seite auslösen (`e2e/speichern-verlassen.spec.ts`).
+
 ## Prüfung in GitHub Actions
 
 `.github/workflows/pruefen.yml` läuft bei Pull Requests gegen `aufbau` und

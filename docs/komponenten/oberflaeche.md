@@ -278,6 +278,40 @@ bekommt (`setLocalSettings`, `setReminderPrefs` nehmen Teilangaben).
   Leertaste und Enter, sichtbarer Fokus) — für Fälle ohne Server Action wie
   Push auf diesem Gerät. Während des Speicherns `aria-busy` statt
   `disabled`, sonst verlöre er den Tastaturfokus.
+- **`ChoiceForm`** (`components/settings/choice-form.tsx`): dieselben Regeln
+  für eine Auswahl. Lehnt der Server ab oder fehlt die Verbindung, springt
+  die Wahl auf den gespeicherten Wert zurück (beim Farbschema auch das
+  Aussehen) und der Fehler steht darunter (`role="alert"`). Ihre Actions
+  geben deshalb wie die der Schalter `ActionState` zurück und verschlucken
+  keine Fehler.
+
+### Rückfrage beim Verlassen
+
+Wer den neuen Stand sofort sieht und dann neu lädt oder den Tab schließt,
+bricht das Speichern ab, ohne es zu merken. `useLeaveGuard(saving)`
+(`components/leave-guard.ts`) lässt den Browser deshalb nachfragen
+(`beforeunload`), aber nur, solange gespeichert wird.
+
+- **Ein gemeinsamer Zähler:** Der Listener hängt nur, solange mindestens ein
+  Vorgang läuft; dauerhaft gesetzt, hielte er die Seite in manchen Browsern
+  aus dem Vor-/Zurück-Cache. Nach Erfolg, Fehler, Abbruch und Unmount räumt
+  der Effekt auf.
+- **Eingebaut in:** `SettingSwitch`, `ChoiceForm`, `TaskCheckbox` (Listen und
+  gelesene Notiz), „+ Eintrag“, erkannte Fälligkeit und Termin
+  übernehmen/verwerfen, Anheften, Ausblenden, Stichworte, Push auf diesem
+  Gerät. Neue Bedienelemente ohne „Speichern“-Knopf bekommen ihn auch.
+- **Bewusst nicht:** Formulare mit Knopf (`ActionForm` u. a.; der Knopf zeigt,
+  dass es noch läuft), Sammelaktionen, Transfer, „Rückgängig“ in Meldungen.
+  Notiz-, Grafik- und Anmerkungs-Editor haben eigene Listener, weil dort
+  schon ungespeicherter Text zählt.
+- **Wechsel innerhalb der App** fragt nicht: Er wartet auf das laufende
+  Speichern, es geht nichts verloren.
+  Solange die neue Seite noch lädt, gilt das Speichern als laufend (React
+  hält Übergänge zusammen): Ein Neuladen in diesem Moment fragt dann auch,
+  wenn schon gespeichert ist.
+- **Grenze:** Der Browser kann nur fragen. Wer trotzdem verlässt, verliert die
+  Änderung, wenn sie den Server noch nicht erreicht hat. Mobile Browser
+  zeigen die Rückfrage oft nicht.
 
 ## Navigation selbst bestimmen
 
@@ -791,6 +825,12 @@ abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
   Vorschau, Rückmeldung) und am Desktop.
 - `tests/misc/switch.test.ts`: Schalter (Anzeige während und nach dem
   Speichern, Zurückspringen, Meldung, Beschriftung, gesperrt).
+- `tests/misc/choice-form.test.ts`: Auswahl (Anzeige, Zurückspringen, HTML
+  ohne JavaScript) und Fehlerwege ihrer Actions.
+- `tests/misc/leave-guard.test.ts`: Zähler der Rückfrage beim Verlassen;
+  `e2e/speichern-verlassen.spec.ts`: Rückfrage beim Neuladen und Schließen
+  nur während des Speicherns, keine beim Wechsel in der App, abgelehnte
+  Auswahl springt zurück.
 - `tests/misc/menu-fit.test.ts`: Richtung und Höhe der Aufklappmenüs, Rollen
   für die Ortswahl darin.
 - `tests/misc/menu-action.test.ts`: Aktion im Menü (zu und gemeldet nach

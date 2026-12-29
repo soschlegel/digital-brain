@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 
 import { toggleTaskAction } from "@/app/(app)/projekte/task-actions";
 import { actionFailure } from "@/components/connection";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { runOwnChange } from "@/components/realtime/own-changes";
 
 import { announceTaskDone, dismissTaskDone } from "./task-undo";
@@ -45,6 +46,7 @@ export function TaskCheckbox({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  useLeaveGuard(pending);
   const [optimistic, setOptimistic] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Neuer Stand vom Server (z. B. Live-Aktualisierung) gewinnt gegen den vorläufigen.

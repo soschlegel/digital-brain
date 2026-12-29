@@ -13,19 +13,20 @@ import { THEME_COOKIE } from "@/lib/preferences/theme";
 /**
  * Persönliche Einstellungen der Oberfläche (Darstellung, Navigation). Reine
  * Formular-Actions: funktionieren auch ohne JavaScript. Ungültige Eingaben
- * prüft der Dienst (zod) — dann bleibt alles, wie es war. Die Schalter
- * (`SettingSwitch`) bekommen zusätzlich eine Rückmeldung.
+ * prüft der Dienst (zod) — dann bleibt alles, wie es war, und Schalter
+ * (`SettingSwitch`) wie Auswahl (`ChoiceForm`) bekommen die Meldung dazu.
  */
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
 /** Farbschema speichern und als Cookie setzen (das Wurzel-Layout liest es für `data-theme`). */
-export async function setThemeAction(form: FormData): Promise<void> {
-  const actor = await requireActor();
-  const theme = await setTheme(actor, form.get("theme")).catch(() => null);
-  if (!theme) return;
-  (await cookies()).set(THEME_COOKIE, theme, { path: "/", maxAge: ONE_YEAR, sameSite: "lax", httpOnly: false });
+export async function setThemeAction(_s: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    const theme = await setTheme(await requireActor(), form.get("theme"));
+    (await cookies()).set(THEME_COOKIE, theme, { path: "/", maxAge: ONE_YEAR, sameSite: "lax", httpOnly: false });
+  });
   revalidatePath("/", "layout");
+  return res;
 }
 
 /** Punkt der Navigation ein- bzw. ausschalten (Seitenleiste und untere Leiste). */
@@ -39,17 +40,21 @@ export async function toggleNavAction(key: string, on: boolean, _s: ActionState)
 }
 
 /** Reihenfolge der Projekte in der Seitenleiste. */
-export async function setProjectOrderAction(form: FormData): Promise<void> {
-  const actor = await requireActor();
-  await setProjectOrder(actor, form.get("order")).catch(() => null);
+export async function setProjectOrderAction(_s: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await setProjectOrder(await requireActor(), form.get("order"));
+  });
   revalidatePath("/", "layout");
+  return res;
 }
 
 /** Startansicht: volle Übersicht oder ruhig (wirkt auf „/“ und die Zähler der Navigation). */
-export async function setStartViewAction(form: FormData): Promise<void> {
-  const actor = await requireActor();
-  await setStartView(actor, form.get("startView")).catch(() => null);
+export async function setStartViewAction(_s: ActionState, form: FormData): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await setStartView(await requireActor(), form.get("startView"));
+  });
   revalidatePath("/", "layout");
+  return res;
 }
 
 /** „Ähnliches anzeigen“ auf Detailseiten und in der Schnelleingabe. */

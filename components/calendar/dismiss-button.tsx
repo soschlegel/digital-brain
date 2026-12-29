@@ -4,11 +4,13 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
 import { dismissCalendarAction } from "@/app/(app)/projekte/calendar-actions";
+import { useLeaveGuard } from "@/components/leave-guard";
 
 /** „Kein Termin“: blendet den Vorschlag für alle aus, die die Notiz (bzw. Datei, Link) sehen. */
 export function DismissButton({ subject, suggestionKey }: { subject: string; suggestionKey: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  useLeaveGuard(pending);
   return (
     <button
       type="button"

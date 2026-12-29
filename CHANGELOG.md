@@ -7,6 +7,18 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-29.4 — Keine verlorenen Änderungen beim Neuladen
+
+- **Rückfrage beim Verlassen:** Schalter, Auswahlfelder und
+  Aufgaben-Kästchen zeigen den neuen Stand sofort, gespeichert ist er einen
+  Augenblick später. Lädst du genau dann neu oder schließt den Tab, fragt der
+  Browser jetzt nach. Bisher ging die Änderung ohne Hinweis verloren. Das gilt
+  auch für **+ Eintrag**, Anheften, Ausblenden, Stichworte und erkannte
+  Termine. Am Handy zeigen viele Browser diese Frage nicht.
+- **Abgelehnte Auswahl:** Lassen sich **Farbschema**, **Startansicht** oder die
+  **Reihenfolge** der Projekte nicht speichern, springt die Auswahl zurück und
+  eine Meldung sagt, warum. Bisher sah sie gespeichert aus.
+
 ## 2026-12-29.3 — Seitenleiste bleibt stehen ([#172](https://github.com/soschlegel/digital-brain/pull/172))
 
 - **Seitenleiste am Computer:** Mit vielen Projekten wanderte die Leiste beim
