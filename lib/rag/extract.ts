@@ -38,7 +38,8 @@ export type DocumentMeta = {
 
 export type ExtractResult =
   /** `scan` bei ok: Textebene nur auf wenigen Seiten — die Texterkennung kann den Rest ergänzen. */
-  | { ok: true; document: ExtractedDocument; truncated: boolean; meta?: DocumentMeta; scan?: boolean; emptyPages?: number[] }
+  /** `skippedPages` (PDF, kein Scan): so viele Seiten ohne Textebene, die niemand liest — nur für den Hinweis. */
+  | { ok: true; document: ExtractedDocument; truncated: boolean; meta?: DocumentMeta; scan?: boolean; emptyPages?: number[]; skippedPages?: number }
   /** `scan`: kein (nennenswerter) Text, aber ein Kandidat für die Texterkennung (PDF ohne Textebene, Bild). */
   | { ok: false; reason: string; scan?: boolean; meta?: DocumentMeta };
 
@@ -193,6 +194,7 @@ async function extractPdf(buf: Buffer): Promise<ExtractResult> {
   if (pages.every((p) => !p.trim())) return { ok: false, reason: "PDF enthält keinen Text (gescannt?).", scan: true, meta };
   // Meist leere Seiten (z. B. Scan mit einzelnen Textseiten): Die vorhandene
   // Textebene wird indexiert, die Texterkennung darf die leeren Seiten ergänzen.
+  // Bei weniger leeren Seiten bleibt es beim Hinweis (Last auf dem NAS, Issue #173).
   const emptyPages = pages.flatMap((p, i) => (p.replace(/\s+/g, "").length < SCAN_CHARS_PER_PAGE ? [i + 1] : []));
   const sparse = pages.length >= 2 && emptyPages.length >= pages.length * 0.8;
   let total = 0;
@@ -206,7 +208,7 @@ async function extractPdf(buf: Buffer): Promise<ExtractResult> {
     kept.push(p);
     total += p.length;
   }
-  return { ok: true, document: { format: "pages", pages: kept }, truncated, meta, ...(sparse ? { scan: true, emptyPages } : {}) };
+  return { ok: true, document: { format: "pages", pages: kept }, truncated, meta, ...(sparse ? { scan: true, emptyPages } : emptyPages.length ? { skippedPages: emptyPages.length } : {}) };
 }
 
 async function extractDocx(buf: Buffer): Promise<ExtractResult> {

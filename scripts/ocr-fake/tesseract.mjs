@@ -9,6 +9,7 @@
 //   OCR_TEST_DELAY_MS   Laufzeit je Seite (Standard 50 ms)
 //   OCR_TEST_EMPTY=1    nichts erkannt
 //   OCR_TEST_FAIL=1     Fehler (Exit 1)
+//   OCR_TEST_FAIL_PAGES Fehler nur bei diesen Seiten eines PDFs (z. B. „2,4“)
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -27,7 +28,8 @@ if (!existsSync(input)) {
   process.exit(2);
 }
 await new Promise((r) => setTimeout(r, Number(process.env.OCR_TEST_DELAY_MS ?? 50)));
-if (process.env.OCR_TEST_FAIL === "1") {
+const failPages = (process.env.OCR_TEST_FAIL_PAGES ?? "").split(",").filter(Boolean);
+if (process.env.OCR_TEST_FAIL === "1" || failPages.some((p) => path.basename(input) === `seite-${p}.png`)) {
   console.error("Schein-tesseract: Fehler");
   process.exit(1);
 }

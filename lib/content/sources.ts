@@ -108,7 +108,7 @@ export const fileSource: SourceProvider = {
     const withOcr = ocr?.length ? mergeOcr(result, ocr, kind) : null;
     if (withOcr) return { ...base, document: withOcr, truncated: result.ok ? result.truncated : false, insight: { meta: result.meta, scan: true, ocr: true } };
     const emptyPages = result.ok ? result.emptyPages : result.meta?.pageCount ? Array.from({ length: result.meta.pageCount }, (_, i) => i + 1) : undefined;
-    const insight = { meta: result.meta, ...(result.scan ? { scan: true, emptyPages } : {}) };
+    const insight = { meta: result.meta, ...(result.scan ? { scan: true, emptyPages } : {}), ...(result.ok && result.skippedPages ? { skippedPages: result.skippedPages } : {}) };
     if (!result.ok) return { ...base, unsupported: result.reason, insight };
     return { ...base, document: result.document, truncated: result.truncated, insight };
   },

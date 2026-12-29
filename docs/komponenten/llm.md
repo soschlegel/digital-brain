@@ -295,7 +295,17 @@ höchstens 5 MB) direkt. Grenzen: `LLM_VISION_MAX_PAGES` (10), 5 MB je Bild,
 30 min je Datei, Zeitlimit des Endpunkts je Anfrage. Ausgabe nur als Text
 (`cleanVisionText`: Denkblöcke, Steuerzeichen raus, 20 000 Zeichen je Seite).
 Ergebnis in `FileOcr` mit `engine: LLM` (Seiten, die das Modell nicht las,
-behalten den Text von Tesseract), danach **genau eine** Neuindizierung. Die
+behalten den Text von Tesseract), danach **genau eine** Neuindizierung.
+**Seitengrenze** (Issue #173): wie bei der Texterkennung merkt der Auftrag die
+ungekürzte Zahl als `pagesTotal` (nach `ocr.run` dessen Gesamtzahl); das
+Ergebnis meldet „Nur n von m Seiten ohne Text mit KI gelesen.“ „Mit KI lesen“
+hat keine Seitenliste und liest von vorn: „Nur n von m Seiten mit KI gelesen.“,
+m aus der Erstauswertung (unbekannt: „Nur die ersten n Seiten …“). Die Meldung
+der Texterkennung bleibt in `FileOcr.ocrMessage` und steht als „Texterkennung
+davor: …“ daneben; früher überschriebene Meldungen lassen sich nicht
+zurückholen. Fand das Bildmodell nichts, steht seine Meldung („Bildmodell: …“)
+hinter dem Stand der Texterkennung. Aufträge ohne `pagesTotal` laufen ohne
+Hinweis. Die
 Erstauswertung zeigt „Text per KI gelesen (Bildmodell …)“ bzw. „regelbasiert
 ohne KI“.
 

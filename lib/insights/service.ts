@@ -25,7 +25,7 @@ import { prisma } from "@/lib/prisma";
 import type { DocumentMeta, ExtractedDocument } from "@/lib/rag/extract";
 import type { LoadedSource } from "@/lib/rag/sources";
 
-import { analyzeText, keepMarkedDates, RULES_VERSION, type FoundAmount, type FoundDate } from "./analyze";
+import { ANALYZE_MAX_CHARS, analyzeText, keepMarkedDates, RULES_VERSION, type FoundAmount, type FoundDate } from "./analyze";
 
 export const INSIGHT_SOURCE_TYPES = ["FILE", "BOOKMARK"] as const satisfies readonly ChunkSourceType[];
 export type InsightSourceType = (typeof INSIGHT_SOURCE_TYPES)[number];
@@ -54,6 +54,10 @@ export type InsightFacts = {
   ocr?: boolean;
   /** Scan (keine bzw. kaum Textebene), noch ohne erkannten Text. */
   scan?: boolean;
+  /** PDF, kein Scan: so viele Seiten ohne Textebene wurden nicht gelesen. */
+  skippedPages?: number;
+  /** Text länger als ANALYZE_MAX_CHARS: nur der Anfang ist ausgewertet. */
+  partial?: boolean;
 };
 
 export type AnalysisInput = {
@@ -100,6 +104,7 @@ export function fileAnalysisInput(f: { name: string; createdAt: Date }, loaded: 
     ...(created ? { created } : {}),
     ...(loaded.insight?.ocr ? { ocr: true } : {}),
     ...(loaded.insight?.scan && !loaded.insight.ocr ? { scan: true } : {}),
+    ...(loaded.insight?.skippedPages ? { skippedPages: loaded.insight.skippedPages } : {}),
   };
   const lang = languageCode(meta?.language);
   if (lang) facts.language = lang;
@@ -165,7 +170,9 @@ async function markedDates(sourceType: InsightSourceType, sourceId: string, date
  * → nichts (kein Schreiben, damit Index-Läufe billig bleiben).
  * Schon bearbeitete Termine bleiben erhalten (`keepMarkedDates`).
  */
-export async function storeAnalysis(sourceType: InsightSourceType, sourceId: string, input: AnalysisInput): Promise<InsightOutcome> {
+export async function storeAnalysis(sourceType: InsightSourceType, sourceId: string, given: AnalysisInput): Promise<InsightOutcome> {
+  // Vor dem Hash: So bekommen auch früher ausgewertete lange Texte den Vermerk beim nächsten Index-Lauf.
+  const input = given.text.length > ANALYZE_MAX_CHARS ? { ...given, facts: { ...given.facts, partial: true } } : given;
   const hash = inputHash(input);
   const existing = await prisma.sourceInsight.findUnique({ where: { sourceType_sourceId: { sourceType, sourceId } }, select: { sourceHash: true, rulesVersion: true, dates: true } });
   if (existing?.sourceHash === hash && existing.rulesVersion === RULES_VERSION) return "unchanged";

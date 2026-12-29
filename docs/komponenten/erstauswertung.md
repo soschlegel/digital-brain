@@ -104,7 +104,10 @@ Was die Neuauswertung mit Vorhandenem macht:
 
 - Ausgewertet werden höchstens 150 000 Zeichen vom Anfang (Laufzeit gemessen
   unter 1,5 s für 1,5 Mio. Zeichen Eingabe, typisch wenige ms), Termine aus
-  höchstens 3000 Zeilen.
+  höchstens 3000 Zeilen. Längere Texte tragen
+  `facts.partial`; die Anzeige nennt die Grenze (nur Dateien: Seitentext von
+  Links kappt schon der Abruf bei 100 000 Zeichen). Die Lesedauer zählt den ganzen
+  Text. Bestand: ab dem nächsten Index-Lauf der Quelle.
 - **Kurzauszug:** die ersten (höchstens 80 betrachteten) ganzen Sätze, die
   nach Inhalt aussehen — 40 bis 400 Zeichen, mindestens 6 Wörter, ≥ 70 %
   Buchstaben, höchstens 40 % Großbuchstaben, Satzanfang groß, Satzende mit
@@ -168,11 +171,31 @@ sie sind nicht vorgesehen.
   kürzt die Liste auf die Grenze und merkt die ursprüngliche Zahl als
   `pagesTotal` im Auftrag. Das Ergebnis meldet „Nur n von m Seiten ohne Text
   wurden gelesen.“, auch wenn nichts erkannt wurde; das Zeitlimit zählt gegen
-  dieselbe Gesamtzahl. Ohne Seitenliste (Bestandslauf „Scans erkennen“) heißt
-  es „Nur die ersten n Seiten wurden gelesen.“, auch bei PDFs mit genau n
-  Seiten: Die Gesamtzahl ist dort nicht bekannt. Aufträge ohne `pagesTotal`
+  dieselbe Gesamtzahl. Ohne Seitenliste (Bestandslauf „Scans erkennen“) kommt
+  die Seitenzahl des PDFs aus der Erstauswertung (`knownPageCount`): „Nur n
+  von m Seiten wurden gelesen.“, bei genau n Seiten kein Hinweis. Ist die
+  Auswertung älter als die Fassung der Datei, gilt die Zahl als unbekannt; dann
+  heißt es vorsichtig „Nur die ersten n Seiten wurden gelesen.“ Aufträge ohne `pagesTotal`
   (vor dem Update eingereiht) laufen ohne Hinweis; gespeicherte Ergebnisse
   bleiben, wie sie sind, weil derselbe Inhalt nicht noch einmal gelesen wird.
+- **Weitere Hinweise** (Issue #173; Wortlaute in `lib/ocr/notes.ts`, gemeinsam
+  mit dem Bildmodell):
+  - Unlesbare Seiten: „4 Seiten ließen sich nicht lesen (Seiten 1, 2, 4 und
+    weitere): Grund.“ — höchstens drei Seiten, der Grund nur, wenn er für alle
+    derselbe ist. Seitengrenze bzw. Zeitlimit stehen dahinter.
+  - PDF mit weniger als 80 % Seiten ohne Text: Diese Seiten liest niemand
+    (Last auf dem NAS); die Eckdaten merken ihre Zahl (`facts.skippedPages`),
+    die Anzeige sagt „n Seiten ohne Text wurden nicht gelesen (eingescannt oder
+    leer).“ „Mit KI lesen“ gibt es hier nicht: Die Datei gilt nicht als Scan,
+    ihr Textauszug nimmt keinen erkannten Text auf. Erscheint mit dem nächsten
+    Index-Lauf, auch bei schon vorhandenen Dateien.
+  - Bilder, die nie gelesen werden (`ocrImageProblem`): „Nicht gelesen: Das
+    Bild ist größer als 20 MB.“ bzw. „Dieses Bildformat wird nicht
+    unterstützt …“ (AVIF, ICO, HEIC, TIFF). Wird bei der Anzeige bestimmt, gilt
+    also sofort für den Bestand. TIFF könnte Tesseract lesen, die App führt es
+    aber nicht als Bild.
+  - Ein Ergebnis einer früheren Fassung (anderer SHA-256) zeigt die
+    Detailseite nicht mehr an.
 - **Bahn:** `ocr.run` läuft auf der Bahn für lange Läufe zusammen mit
   `transcription.run` (`TRANSCRIPTION_CONCURRENCY`, Standard 1); der
   Handler frischt die Sperre minütlich auf.
@@ -206,6 +229,10 @@ räumt ab). Direkt eintragen: `insertGoogleEventForSource`.
 `SourceInsight` (Quelle, `rulesVersion`, `sourceHash`, `facts`, `dates`,
 `amounts`, `ibans`, `analyzedAt`), `SourceCalendarEntry`, `FileOcr` +
 Enum `OcrState`, `Bookmark.contentMeta`.
+
+Migration `20270115100000_texterkennung_hinweis` (ergänzend):
+`FileOcr.ocrMessage` — Meldung der Texterkennung, wenn danach das Bildmodell
+las ([llm.md](llm.md#funktion-e-scans-und-fotos-lesen)).
 
 ## Rechte
 
@@ -257,7 +284,9 @@ Texterkennung läuft ohnehin in Kindprozessen.
   Wiederherstellen von Topic und Projekt (Abstand, keine doppelten Aufträge,
   verfallener Auftrag, mehr als ein Schub, ohne Tesseract), Hinweis bei der
   Seitengrenze (teilweise und ganz gescannt, nichts erkannt, Zeitlimit, genau
-  an der Grenze, alter Auftrag).
+  an der Grenze, alter Auftrag), weitere Lesegrenzen (Issue #173: einzelne
+  Scanseiten, großes Foto und fremdes Format, mehrere unlesbare Seiten, ohne
+  Seitenliste, neue Version, langer Text).
 - `tests/rag/compute-thread.test.ts`, `tests/db/worker-responsive.db.test.ts` (Issue #60).
 - `e2e/erstauswertung.spec.ts`: PDF hochladen → Kurzauszug, Eckdaten,
   Termin, Betrag, IBAN; Termin in den Kalender (Link); Scan → Texterkennung
