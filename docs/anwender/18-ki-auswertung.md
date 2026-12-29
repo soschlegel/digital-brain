@@ -72,7 +72,7 @@ Gescannte PDFs und Fotos liest zuerst die normale Texterkennung auf dem Server, 
 - **von selbst**, wenn die Texterkennung nichts oder kaum etwas gefunden hat oder auf dem Server ausgeschaltet ist, für jede Fassung einer Datei höchstens einmal,
 - **auf Wunsch** mit **Mit KI lesen** im Abschnitt **Erstauswertung** der Datei (Bearbeitungsrecht nötig).
 
-Dann gehen die Seiten als Bilder an das Modell, in der Regel höchstens 10 Seiten je Datei. Bleiben Seiten übrig, steht das in der Erstauswertung, etwa „Nur 10 von 34 Seiten mit KI gelesen“. Hatte vorher auch die Texterkennung nur einen Teil gelesen, steht das dahinter unter „Texterkennung davor“. Bei schon gelesenen Dateien erscheint der Hinweis erst, wenn du **Erneut mit KI lesen** wählst. Fotos dürfen höchstens 5 MB groß sein. Der gelesene Text kommt in die Suche. In der Erstauswertung steht dann „Text per KI gelesen“ mit dem Modell, sonst „regelbasiert ohne KI“.
+Dann gehen die Seiten als Bilder an das Modell, in der Regel höchstens 10 Seiten je Datei. Seiten, die schon eigenen Text haben, lässt die App aus. Bleiben Seiten übrig, steht das in der Erstauswertung, etwa „Nur 10 von 34 Seiten ohne Text mit KI gelesen“. Steht auf einer Seite außergewöhnlich viel Text, übernimmt die App nur die ersten 20.000 Zeichen und sagt das dort ebenfalls. Hatte vorher auch die Texterkennung nur einen Teil gelesen, steht das dahinter unter „Texterkennung davor“. Bei schon gelesenen Dateien erscheint der Hinweis erst, wenn du **Erneut mit KI lesen** wählst. Fotos dürfen höchstens 5 MB groß sein und müssen als PNG, JPEG, WebP oder GIF vorliegen. Der gelesene Text kommt in die Suche. In der Erstauswertung steht dann „Text per KI gelesen“ mit dem Modell, sonst „regelbasiert ohne KI“.
 
 ## Transkription
 
@@ -95,4 +95,4 @@ Läuft das Modell auf einem Rechner, der gerade aus ist, meldet **Antwort erzeug
 | Ein Treffer fehlt in der Antwort | Er liegt an einem Ort ohne KI oder mit anderem Modell — siehe „nicht berücksichtigt“. |
 | „Die Antwort des Modells war unbrauchbar“ | Das Modell hat kein verwertbares Ergebnis geliefert. Später **Neu erzeugen** oder den Admin nach einem anderen Modell fragen. |
 | Keine KI-Vorschläge zu einem Termin im Text | Die Regeln haben ihn schon gefunden (dann steht er ohne **KI-Vorschlag** da), er liegt in der Vergangenheit, oder das Modell konnte die Textstelle nicht wörtlich belegen. Vorschläge ohne Beleg zeigt die App nicht. |
-| Kein Knopf **Mit KI lesen** | Am Ort ist **Scans und Fotos lesen** nicht an, das Modell versteht keine Bilder, oder die Datei ist kein Scan und kein Foto. Auch ein PDF, in dem nur einzelne Seiten eingescannt sind, zählt nicht als Scan. |
+| Kein Knopf **Mit KI lesen** | Am Ort ist **Scans und Fotos lesen** nicht an, das Modell versteht keine Bilder, oder die Datei ist kein Scan und kein Foto. TIFF- und BMP-Bilder liest nur die normale Texterkennung. Auch ein PDF, in dem nur einzelne Seiten eingescannt sind, zählt nicht als Scan. |

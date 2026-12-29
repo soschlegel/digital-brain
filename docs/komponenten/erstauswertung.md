@@ -182,7 +182,15 @@ sie sind nicht vorgesehen.
   mit dem Bildmodell):
   - Unlesbare Seiten: „4 Seiten ließen sich nicht lesen (Seiten 1, 2, 4 und
     weitere): Grund.“ — höchstens drei Seiten, der Grund nur, wenn er für alle
-    derselbe ist. Seitengrenze bzw. Zeitlimit stehen dahinter.
+    derselbe ist. Seitengrenze bzw. Zeitlimit stehen dahinter. Scheitert schon
+    das Umwandeln einer Seite (`lib/ocr/raster.ts`, auch „ohne Fehler, aber ohne
+    Bild“), fehlt ebenfalls nur diese Seite (Issue #176). Bei zerstörten
+    Bilddaten endet das echte pdftoppm mit Exit 0, meldet den Fehler und liefert
+    ein leeres Bild: Findet sich darauf kein Text, heißt es „Die Seite ist
+    vermutlich beschädigt“; „fehlgeschlagen“ ist
+    die Datei erst, wenn sich keine Seite umwandeln ließ. Das Ende eines PDFs
+    unbekannter Länge erkennt der Lauf an der Meldung von pdftoppm („Wrong page
+    range given“), eine kaputte Seite gilt nicht mehr als Ende.
   - PDF mit weniger als 80 % Seiten ohne Text: Diese Seiten liest niemand
     (Last auf dem NAS); die Eckdaten merken ihre Zahl (`facts.skippedPages`),
     die Anzeige sagt „n Seiten ohne Text wurden nicht gelesen (eingescannt oder
@@ -191,11 +199,17 @@ sie sind nicht vorgesehen.
     Index-Lauf, auch bei schon vorhandenen Dateien.
   - Bilder, die nie gelesen werden (`ocrImageProblem`): „Nicht gelesen: Das
     Bild ist größer als 20 MB.“ bzw. „Dieses Bildformat wird nicht
-    unterstützt …“ (AVIF, ICO, HEIC, TIFF). Wird bei der Anzeige bestimmt, gilt
-    also sofort für den Bestand. TIFF könnte Tesseract lesen, die App führt es
-    aber nicht als Bild.
+    unterstützt …“ (AVIF, ICO, HEIC). Wird bei der Anzeige bestimmt, gilt
+    also sofort für den Bestand.
   - Ein Ergebnis einer früheren Fassung (anderer SHA-256) zeigt die
     Detailseite nicht mehr an.
+- **TIFF** (Issue #176) ist für die App ein Bild (`fileKind`), das Browser nicht
+  anzeigen: `previewKind` meldet „other“, also keine Vorschau, kein Einbetten
+  in Notizen (Link statt Bild) und nur als Download ausgeliefert. Mehrseitige
+  TIFF liest Tesseract in einem Aufruf ganz; `OCR_MAX_PAGES` gilt dort nicht,
+  das Zeitlimit von 180 s gilt für die ganze Datei. Das Bildmodell nimmt TIFF
+  (und BMP) nicht an, „Mit KI lesen“ gibt es dort nicht. Früher hochgeladene
+  TIFF liest „Neu indexieren“.
 - **Bahn:** `ocr.run` läuft auf der Bahn für lange Läufe zusammen mit
   `transcription.run` (`TRANSCRIPTION_CONCURRENCY`, Standard 1); der
   Handler frischt die Sperre minütlich auf.
@@ -286,12 +300,16 @@ Texterkennung läuft ohnehin in Kindprozessen.
   Seitengrenze (teilweise und ganz gescannt, nichts erkannt, Zeitlimit, genau
   an der Grenze, alter Auftrag), weitere Lesegrenzen (Issue #173: einzelne
   Scanseiten, großes Foto und fremdes Format, mehrere unlesbare Seiten, ohne
-  Seitenliste, neue Version, langer Text).
+  Seitenliste, neue Version, langer Text), einzelne kaputte Seiten und TIFF
+  (Issue #176).
 - `tests/rag/compute-thread.test.ts`, `tests/db/worker-responsive.db.test.ts` (Issue #60).
 - `e2e/erstauswertung.spec.ts`: PDF hochladen → Kurzauszug, Eckdaten,
   Termin, Betrag, IBAN; Termin in den Kalender (Link); Scan → Texterkennung
-  mit Schein-Programmen → Text auffindbar; Schalter in der Administration.
+  mit Schein-Programmen → Text auffindbar; TIFF ohne Vorschau, aber gelesen;
+  Schalter in der Administration.
 
-**Nicht geprüft:** echtes Tesseract/pdftoppm (lokal unter Windows nicht
-vorhanden; im Image nach dem nächsten Bau von Hand prüfen), Erkennungsgüte
-und Laufzeit auf dem NAS.
+**Einmal von Hand im Image geprüft** (29.12.2026, Tesseract 5.3.0, pdftoppm
+22.12.0, selbst erzeugte Scans): Seitenzahlen und Hinweise bei 25 und genau 20
+Seiten, mit und ohne Seitenliste, zerstörte Bilddaten auf einer Seite,
+mehrseitiges TIFF, Foto. **Nicht geprüft:** ein echtes Bildmodell,
+Erkennungsgüte bei schlechten Scans und Laufzeit auf dem NAS.

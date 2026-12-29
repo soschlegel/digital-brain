@@ -10,6 +10,7 @@
 //   OCR_TEST_EMPTY=1    nichts erkannt
 //   OCR_TEST_FAIL=1     Fehler (Exit 1)
 //   OCR_TEST_FAIL_PAGES Fehler nur bei diesen Seiten eines PDFs (z. B. „2,4“)
+//   OCR_TEST_IMAGE_PAGES  so viele Seiten im Bild (mehrseitiges TIFF), getrennt mit Seitenvorschub
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -35,6 +36,7 @@ if (process.env.OCR_TEST_FAIL === "1" || failPages.some((p) => path.basename(inp
 }
 if (process.env.OCR_TEST_EMPTY === "1" || !readFileSync(input).includes("OCR-TEST")) process.exit(0);
 const name = path.basename(input);
+const more = "\fWeitere Seite des Bildes mit genug Buchstaben.\n".repeat(Math.max(0, Number(process.env.OCR_TEST_IMAGE_PAGES ?? 1) - 1));
 process.stdout.write(
-  `Erkannter Text aus ${name}.\n\nSehr geehrte Damen und Herren, wir bestätigen Ihren Termin am 14.01.2099 um 10 Uhr in der Werkstatt.\nDer Rechnungsbetrag von 249,90 € ist zahlbar auf DE89 3704 0044 0532 0130 00.\n`,
+  `Erkannter Text aus ${name}.\n\nSehr geehrte Damen und Herren, wir bestätigen Ihren Termin am 14.01.2099 um 10 Uhr in der Werkstatt.\nDer Rechnungsbetrag von 249,90 € ist zahlbar auf DE89 3704 0044 0532 0130 00.\n${more}`,
 );

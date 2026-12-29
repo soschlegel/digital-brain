@@ -7,6 +7,26 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-30.1 — Texterkennung: robuster und mit TIFF
+
+- **Eine kaputte Seite stört nicht mehr:** Lässt sich in einem gescannten PDF
+  eine einzelne Seite nicht verarbeiten, liest die Texterkennung die übrigen
+  trotzdem. Die fehlende Seite steht unter **Erstauswertung**. Bisher galt die
+  ganze Datei als fehlgeschlagen.
+- **TIFF-Dateien** vom Scanner oder Fax liest die Texterkennung jetzt wie Fotos,
+  auch mit mehreren Seiten, und die Suche findet ihren Text. Eine Vorschau gibt
+  es dafür nicht. Schon hochgeladene TIFF-Dateien liest die App nach
+  **Neu indexieren**.
+- **Mit KI lesen** überspringt Seiten, die schon eigenen Text haben. Das spart
+  Anfragen, und in langen Dateien kommen mehr eingescannte Seiten an die Reihe.
+- **Hinweise bei gekürztem Text:** Steht auf einer Seite mehr Text, als die App
+  beim KI-Lesen übernimmt, steht das jetzt dabei. Bei sehr langen Zielseiten von
+  Links nennt der Hinweis jetzt die Grenze von 100.000 Zeichen.
+- **TIFF- und BMP-Bilder** bieten **Mit KI lesen** nicht an, weil die KI diese
+  Formate nicht annimmt. Die normale Texterkennung liest sie.
+- **Schon gelesene Dateien** behalten ihr Ergebnis. Eine gescheiterte Datei liest
+  die App erst wieder, wenn du einen neuen Scan als **Neue Version** hochlädst.
+
 ## 2026-12-29.7 — Sehen, welche Version läuft ([#178](https://github.com/soschlegel/digital-brain/pull/178))
 
 - **Konto-Menü:** Unter deiner E-Mail-Adresse steht jetzt klein, welche Version

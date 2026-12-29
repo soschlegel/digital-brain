@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { contentDisposition, childFolders, normalizeFileName, normalizeFolder } from "@/lib/content/names";
-import { guessMimeType, inlineContentType } from "@/lib/content/mime";
+import { fileKind, guessMimeType, inlineContentType, previewKind } from "@/lib/content/mime";
 import { ValidationError } from "@/lib/errors";
 import { makeSnippet, queryTokens, toTsQuery } from "@/lib/rag/query";
 import { reciprocalRankFusion } from "@/lib/rag/rrf";
@@ -77,6 +77,12 @@ describe("Dateinamen, Ordner, Typen", () => {
 
   it("Inline nur für harmlose Typen; HTML/SVG nie als solche", () => {
     expect(inlineContentType("bild.png", "image/png")).toBe("image/png");
+    // TIFF ist ein Bild (Texterkennung), aber Browser zeigen es nicht: kein Inline, keine Vorschau, kein Einbetten.
+    expect(guessMimeType("scan.tif")).toBe("image/tiff");
+    expect(fileKind("scan.tiff", "image/tiff")).toBe("image");
+    expect(previewKind("scan.tiff", "image/tiff")).toBe("other");
+    expect(previewKind("bild.png", "image/png")).toBe("image");
+    expect(inlineContentType("scan.tiff", "image/tiff")).toBeNull();
     expect(inlineContentType("doku.pdf", "application/pdf")).toBe("application/pdf");
     expect(inlineContentType("notiz.md", "text/markdown")).toBe("text/plain; charset=utf-8");
     expect(inlineContentType("seite.html", "text/html")).toBe("text/plain; charset=utf-8");
