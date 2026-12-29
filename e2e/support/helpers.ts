@@ -1,4 +1,4 @@
-import { expect, type Browser, type Locator, type Page, type Request } from "@playwright/test";
+import { expect, type Browser, type Frame, type Locator, type Page, type Request } from "@playwright/test";
 
 export const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "e2e-admin@example.test";
 
@@ -22,17 +22,52 @@ export async function devLogin(page: Page, email: string) {
   await page.getByRole("button", { name: "Anmelden" }).click();
 }
 
+/**
+ * Führt `load` aus (`goto`, `reload`, Anmeldung: ein volles Laden) und wartet,
+ * bis React den App-Rahmen übernommen hat. Der Server liefert Knöpfe und Menüs
+ * fertig sichtbar aus; unter Last klickt Playwright, bevor das JavaScript da
+ * ist, und der Klick geht verloren.
+ * Regel: docs/komponenten/tests.md#erst-bedienen-wenn-react-übernommen-hat.
+ *
+ * Zeichen dafür ist die Echtzeitverbindung: `RealtimeProvider` im App-Rahmen
+ * öffnet sie in einem Effekt, also zusammen mit den Tastatur- und Klickhörern von
+ * Seitenleiste und Menüs. Die Eigenschaft `__reactProps$…` am Element taugt
+ * nicht: React setzt sie schon, während es noch auf Skriptteile wartet.
+ */
+export async function untilLive<T>(page: Page, load: () => Promise<T>): Promise<T> {
+  let live = false;
+  const onSocket = () => void (live = true);
+  // Eine späte Verbindung der vorigen Seite zählt nicht.
+  const onNavigated = (f: Frame) => void (f === page.mainFrame() && (live = false));
+  page.on("websocket", onSocket);
+  page.on("framenavigated", onNavigated);
+  try {
+    const result = await load();
+    await expect.poll(() => live, { message: "React hat die Seite nicht übernommen (keine Echtzeitverbindung)", timeout: 15_000 }).toBe(true);
+    return result;
+  } finally {
+    page.off("websocket", onSocket);
+    page.off("framenavigated", onNavigated);
+  }
+}
+
+/** Anmelden und warten, bis die Übersicht bedienbar ist. */
+async function loginToHome(page: Page, email: string) {
+  await untilLive(page, async () => {
+    await devLogin(page, email);
+    await expect(page).toHaveURL(HOME_URL);
+  });
+}
+
 export async function loginAsAdmin(page: Page) {
-  await devLogin(page, ADMIN_EMAIL);
-  await expect(page).toHaveURL(HOME_URL);
+  await loginToHome(page, ADMIN_EMAIL);
 }
 
 /** Neuer Browser-Kontext mit angemeldetem Nutzer. */
 export async function loggedInPage(browser: Browser, email: string): Promise<Page> {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
-  await devLogin(page, email);
-  await expect(page).toHaveURL(HOME_URL);
+  await loginToHome(page, email);
   return page;
 }
 

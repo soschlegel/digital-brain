@@ -38,13 +38,17 @@ const { findSimilar } = await import("@/lib/rag/similar");
 const { handleMcpPost, resetMcpLimits } = await import("@/mcp/http");
 const { hasTestDb, makeProject, makeUser } = await import("./helpers");
 
+/** Wörter, wie `fakeVector` sie zählt. */
+const wordsOf = (text: string) => text.toLowerCase().replace(/^(query|passage): /, "").match(/[\p{L}\p{N}]+/gu) ?? [];
+/** Fach (0–383), in das `fakeVector` ein Wort zählt. */
+function bucket(word: string): number {
+  let h = 7;
+  for (const c of word) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h % 384;
+}
 function fakeVector(text: string): number[] {
   const v = new Array<number>(384).fill(0);
-  for (const w of text.toLowerCase().replace(/^(query|passage): /, "").match(/[\p{L}\p{N}]+/gu) ?? []) {
-    let h = 7;
-    for (const c of w) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    v[h % 384] += 1;
-  }
+  for (const w of wordsOf(text)) v[bucket(w)] += 1;
   const n = Math.hypot(...v) || 1;
   return v.map((x) => x / n);
 }
@@ -52,6 +56,23 @@ const fakeEmbed = async (texts: string[]) => texts.map(fakeVector);
 
 /** Eindeutige Wörter je Lauf, damit andere Tests derselben Datenbank nicht stören. */
 const w = () => randomBytes(4).toString("hex");
+
+/**
+ * Zufallswörter, die sich kein Fach teilen, weder untereinander noch mit `fixed` (feste Wörter der Texte).
+ * Mit beliebigen Wörtern fiel der Zwillings-Link je nach Zusammenstoß in rund 1 von 120 Läufen unter die
+ * Grenze von „Ähnliches“ (0,895); so ist die Ähnlichkeit in jedem Lauf dieselbe.
+ */
+function distinctWords(count: number, fixed: string): string[] {
+  const used = new Set(wordsOf(fixed).map(bucket));
+  const out: string[] = [];
+  while (out.length < count) {
+    const word = w();
+    if (used.has(bucket(word))) continue;
+    used.add(bucket(word));
+    out.push(word);
+  }
+  return out;
+}
 
 async function indexed<T extends { id: string }>(type: "NOTE" | "BOOKMARK", p: Promise<T>): Promise<T> {
   const x = await p;
@@ -84,11 +105,11 @@ describe.skipIf(!hasTestDb)("Ähnliches mit Datenbank", () => {
     await prisma.projectMember.create({ data: { projectId: project.id, userId: viewer.user.id, role: "VIEWER" } });
     await prisma.topicMember.create({ data: { topicId: geheim.id, userId: viewer.user.id, role: "NONE" } });
 
-    const k = Array.from({ length: 24 }, w);
+    const [slug, ...k] = distinctWords(25, "Heizung entlüften Druck prüfen Ventil öffnen Lappen darunter halten https example org");
     text = `Heizung ${k.join(" ")} entlüften Druck prüfen Ventil öffnen Lappen darunter halten`;
     source = await indexed("NOTE", createNote(owner.actor, { projectId: project.id, topicId: offen.id, title: "Heizung entlüften", content: text }));
     twin = await indexed("NOTE", createNote(owner.actor, { projectId: project.id, topicId: offen.id, title: "Heizung entlüften Anleitung", content: text }));
-    twinLink = await indexed("BOOKMARK", createBookmark(owner.actor, { projectId: project.id, topicId: offen.id, url: `https://example.org/${w()}`, title: "Heizung entlüften", description: text }));
+    twinLink = await indexed("BOOKMARK", createBookmark(owner.actor, { projectId: project.id, topicId: offen.id, url: `https://example.org/${slug}`, title: "Heizung entlüften", description: text }));
     secretTitle = `Geheim ${w()}`;
     hiddenTwin = await indexed("NOTE", createNote(owner.actor, { projectId: project.id, topicId: geheim.id, title: secretTitle, content: text }));
     // Fremdes Projekt eines anderen Nutzers mit demselben Text.
