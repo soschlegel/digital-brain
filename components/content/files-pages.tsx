@@ -27,7 +27,7 @@ import { SourceTags } from "@/components/tags/source-tags";
 import { TagChips } from "@/components/tags/tag-chips";
 import { fileHref, folderHref } from "@/lib/content/links";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
-import { fileKind } from "@/lib/content/mime";
+import { previewKind } from "@/lib/content/mime";
 import { childFolders, NOTE_ATTACHMENT_FOLDER, normalizeFolder } from "@/lib/content/names";
 import { formatBytes, maxUploadBytes } from "@/lib/content/storage";
 import { countInTopics } from "@/lib/content/topic-counts";
@@ -248,7 +248,7 @@ function fileHrefBase(ctx: ContentCtx): string {
 
 /** Gibt es für diesen Typ eine Vorschau (Bild, PDF, Text)? */
 function hasPreview(name: string, mimeType: string): boolean {
-  const kind = fileKind(name, mimeType);
+  const kind = previewKind(name, mimeType);
   return kind !== "other" && kind !== "docx";
 }
 
@@ -259,7 +259,7 @@ export function versionParam(v: string | string[] | undefined): number | undefin
 }
 
 async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; name: string; mimeType: string; size: number; version: number } }) {
-  const kind = fileKind(file.name, file.mimeType);
+  const kind = previewKind(file.name, file.mimeType);
   const src = `/api/files/${file.id}/content?version=${file.version}`;
   if (kind === "image") {
     // eslint-disable-next-line @next/next/no-img-element
@@ -504,7 +504,7 @@ export async function FilePage({ ctx, fileId, version }: { ctx: ContentCtx; file
         )}
       </section>
 
-      <UsedIn actor={ctx.actor} target={{ type: "FILE", id: file.id }} copy={{ markdown: referenceMarkdown({ type: "FILE", id: file.id, title: file.name, fileKind: fileKind(file.name, file.mimeType) }) }} />
+      <UsedIn actor={ctx.actor} target={{ type: "FILE", id: file.id }} copy={{ markdown: referenceMarkdown({ type: "FILE", id: file.id, title: file.name, fileKind: previewKind(file.name, file.mimeType) }) }} />
       {/* Nachgeladen: hält die Seite nicht auf (eigener Bereich innerhalb der Seite, notFound() bleibt 404). */}
       <Suspense fallback={null}>
         <Similar actor={ctx.actor} type="FILE" id={file.id} />

@@ -26,7 +26,7 @@ import { publish } from "@/lib/realtime/events";
 
 import { PageFetchError, safeFetch, testAllowedOrigins, type SafeFetchOptions } from "./fetch-http";
 import { isBookmarkFetchEnabled } from "./fetch-settings";
-import { extractPage, type PageMeta } from "./page-text";
+import { extractPage, PAGE_TEXT_MAX, type PageMeta } from "./page-text";
 import { BOOKMARK_DESCRIPTION_MAX, isAutoTitle } from "./service";
 import { chooseBookmarkTitle, isGenericTitle, readableUrlTitle } from "./title";
 import { bookmarkHost } from "./url";
@@ -209,7 +209,7 @@ export async function runBookmarkFetch(
     result = page.ok
       ? {
           state: "FETCHED",
-          message: page.page.truncated ? "Nur der Anfang der Seite wurde gespeichert (Text zu lang)." : null,
+          message: page.page.truncated ? `Sehr lange Seite: Nur die ersten ${PAGE_TEXT_MAX.toLocaleString("de-DE")} Zeichen sind gespeichert und durchsuchbar.` : null,
           finalUrl: res.finalUrl,
           contentType: res.contentType,
           title: page.page.title,

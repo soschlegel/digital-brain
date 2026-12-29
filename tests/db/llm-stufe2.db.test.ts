@@ -379,17 +379,17 @@ describe.skipIf(!hasTestDb)("KI Stufe 2 mit Datenbank", () => {
     let run = 0;
     const clear = () => prisma.job.deleteMany({ where: { type: { in: ["llm.vision", "ocr.run", "rag.index"] } } });
     afterEach(async () => {
-      for (const k of ["OCR_MAX_PAGES", "LLM_VISION_MAX_PAGES", "OCR_TEST_PAGES"]) delete process.env[k];
+      for (const k of ["OCR_MAX_PAGES", "LLM_VISION_MAX_PAGES", "OCR_TEST_PAGES", "OCR_TEST_RASTER_NO_FILE_PAGES"]) delete process.env[k];
       await clear();
     });
     /** Ganz eingescanntes PDF an einem Ort mit „Scans und Fotos lesen“, schon indexiert. */
-    const scan = async (mode: string, pages: number, mark = "") => {
+    const scan = async (mode: string, pages: number | string[][], mark = "") => {
       const { actor: admin } = await makeUser("ADMIN");
       const { user: owner, actor } = await makeUser();
       const project = await makeProject(owner.id);
       const ep = await createEndpoint(admin, input(mode, { supportsVision: true }));
       await setPlaceLlm(actor, { projectId: project.id }, { mode: ep.id, answers: false, summaries: false, readImages: true });
-      const file = await createFile(actor, { projectId: project.id, name: "scan.pdf", content: Buffer.concat([makePdf(Array.from({ length: pages }, () => [])), Buffer.from(`\n% ${mark} grenze ${++run}\n`)]) });
+      const file = await createFile(actor, { projectId: project.id, name: "scan.pdf", content: Buffer.concat([makePdf(typeof pages === "number" ? Array.from({ length: pages }, () => []) : pages), Buffer.from(`\n% ${mark} grenze ${++run}\n`)]) });
       await clear();
       await indexFile(file.id);
       const line = async () => ocrLine((await getSourceInsight(actor, "FILE", file.id))!);
@@ -420,7 +420,7 @@ describe.skipIf(!hasTestDb)("KI Stufe 2 mit Datenbank", () => {
       await readFileWithAi(actor, file.id);
       expect(await runVisionJob(await take("llm.vision"))).toBe("partial");
       const again = await line();
-      expect(again).toContain("Nur 2 von 8 Seiten mit KI gelesen.");
+      expect(again).toContain("Nur 2 von 8 Seiten ohne Text mit KI gelesen.");
       expect(again).toContain("Texterkennung davor: Nur 5 von 8 Seiten ohne Text wurden gelesen.");
     });
 
@@ -445,6 +445,42 @@ describe.skipIf(!hasTestDb)("KI Stufe 2 mit Datenbank", () => {
       process.env.OCR_TEST_PAGES = "1";
       expect(await runVisionJob({ fileId: file.id, sha256: file.sha256, pages: [1, 2, 3], force: true })).toBe("partial");
       expect(await line()).toContain("2 Seiten ließen sich nicht lesen (Seiten 2, 3)");
+    });
+
+    it("„Mit KI lesen“ überspringt Seiten mit eigenem Text und kommt so weiter nach hinten (Issue #176)", async () => {
+      process.env.LLM_VISION_MAX_PAGES = "3";
+      const text = ["Diese Seite hat eine eigene Textebene mit genug Zeichen."];
+      const s = await scan("auswahl", [text, [], [], [], []]);
+      await take("ocr.run");
+      await readFileWithAi(s.actor, s.file.id);
+      expect(await runVisionJob(await take("llm.vision"))).toBe("partial");
+      const pages = (await prisma.fileOcr.findUniqueOrThrow({ where: { fileId: s.file.id } })).pages as Array<{ page: number }>;
+      expect(pages.map((p) => p.page)).toEqual([2, 3, 4]);
+      expect(requestsFor("auswahl").map((r) => r.user.slice(0, 14))).toEqual(["Seite 2 von 5.", "Seite 3 von 5.", "Seite 4 von 5."]);
+      expect(await s.line()).toContain("Nur 3 von 4 Seiten ohne Text mit KI gelesen.");
+    });
+
+    it("sehr viel Text auf einer Seite: Hinweis auf die Kürzung; Seite ohne Bild kostet nur diese Seite (Issue #176)", async () => {
+      process.env.OCR_TEST_RASTER_NO_FILE_PAGES = "2";
+      const { actor, file, line } = await scan("lang", 3);
+      await take("ocr.run");
+      await readFileWithAi(actor, file.id);
+      const long = (async (_url: string | URL | Request, init?: RequestInit) => {
+        const first = String(init?.body).includes("Seite 1 von 3");
+        return Response.json({ choices: [{ message: { content: first ? "Langer Absatz mit Wörtern. ".repeat(1000) : "Kurzer Text mit genug Buchstaben darin." }, finish_reason: "stop" }] });
+      }) as typeof fetch;
+      expect(await runVisionJob(await take("llm.vision"), { fetch: long })).toBe("partial");
+      const pages = (await prisma.fileOcr.findUniqueOrThrow({ where: { fileId: file.id } })).pages as Array<{ page: number; text: string }>;
+      expect(pages.map((p) => [p.page, p.text.length > 19_000])).toEqual([[1, true], [3, false]]);
+      expect(await line()).toContain("Seite 2 ließ sich nicht lesen: Umwandeln in ein Bild fehlgeschlagen. Sehr viel Text auf Seite 1: Nur die ersten 20.000 Zeichen sind übernommen.");
+    });
+
+    it("TIFF: „Mit KI lesen“ gibt es nicht, das Bildmodell nimmt das Format nicht an (Issue #176)", async () => {
+      const { actor, file } = await scan("tiff", 1);
+      await prisma.fileEntry.update({ where: { id: file.id }, data: { name: "scan.tiff", mimeType: "image/tiff" } });
+      expect((await getSourceInsight(actor, "FILE", file.id))?.vision?.available ?? false).toBe(false);
+      await expect(readFileWithAi(actor, file.id)).rejects.toBeInstanceOf(ValidationError);
+      expect(await requestVisionIfNeeded(file.id)).toBe(false);
     });
   });
 });

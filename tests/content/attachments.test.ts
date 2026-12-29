@@ -5,6 +5,8 @@ import { attachmentMarkdown, attachmentName, escapeLinkText, numberedName, strip
 describe("Anhänge im Notiz-Editor", () => {
   it("Rasterbilder werden eingebettet, alles andere (auch SVG) verlinkt — immer über die interne Adresse", () => {
     expect(attachmentMarkdown("foto.png", "f1")).toBe("![foto.png](/api/files/f1/content)");
+    // TIFF zeigt der Browser nicht an: Link statt kaputtem Bild.
+    expect(attachmentMarkdown("fax.tif", "f3")).toBe("[fax.tif](/api/files/f3/content)");
     expect(attachmentMarkdown("Scan.JPEG", "f2")).toBe("![Scan.JPEG](/api/files/f2/content)");
     expect(attachmentMarkdown("plan.svg", "f3")).toBe("[plan.svg](/api/files/f3/content)");
     expect(attachmentMarkdown("bericht.pdf", "f4")).toBe("[bericht.pdf](/api/files/f4/content)");

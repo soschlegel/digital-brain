@@ -259,7 +259,7 @@ Auf der Seite des Links steht unter **Zielseite**, wie es gelaufen ist:
 | Anzeige | Bedeutung |
 |---|---|
 | Wird abgerufen … | Der Abruf läuft oder wartet auf einen neuen Versuch. Die Seite aktualisiert sich von selbst. |
-| Abgerufen am … | Geklappt. Unter **Text der Seite** klappst du den gelesenen Text auf. |
+| Abgerufen am … | Geklappt. Unter **Text der Seite** klappst du den gelesenen Text auf. Bei sehr langen Seiten speichert die App nur die ersten 100.000 Zeichen; das steht dann dabei. |
 | Abruf fehlgeschlagen | Die Seite war nicht erreichbar oder gibt es nicht mehr. Der Grund steht darunter. |
 | Nicht abgerufen — Adresse nicht erlaubt | Die Adresse zeigt ins eigene Netz, zum Beispiel auf den Router oder ein Gerät zu Hause. Solche Ziele ruft der Server nie ab. |
 | Abgerufen, aber nicht auswertbar | Zum Beispiel ein Bild, eine sehr große Datei oder eine Seite, die ihren Inhalt erst mit JavaScript aufbaut. |

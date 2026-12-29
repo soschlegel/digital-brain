@@ -99,6 +99,19 @@ test("Scan ohne Textebene: Texterkennung liest den Text, Suche findet ihn", asyn
   }).toPass({ timeout: 60_000 });
 });
 
+test("TIFF: keine Vorschau, aber gelesen", async ({ page }) => {
+  test.setTimeout(180_000);
+  await loginAsAdmin(page);
+  await createProject(page, `E2E TIFF ${uid()}`);
+  await upload(page, "fax.tif", Buffer.from(`II*\u0000 OCR-TEST ${uid()}`, "latin1"));
+  await expect(page.getByText("Für diesen Dateityp gibt es keine Vorschau.")).toBeVisible();
+  await expect(page.getByTestId("file-preview-image")).toHaveCount(0);
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByTestId("insight-ocr")).toContainText("Text per Texterkennung gelesen (1 Seite", { timeout: 1000 });
+  }).toPass({ timeout: 120_000 });
+});
+
 test("Administration: Texterkennung aus- und wieder einschalten @pflicht", async ({ page }) => {
   acceptDialogs(page);
   await loginAsAdmin(page);

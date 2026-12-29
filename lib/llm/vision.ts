@@ -26,27 +26,28 @@
  * Länge begrenzt) und wird wie jeder andere Dateitext behandelt.
  */
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rm, stat } from "node:fs/promises";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 
 import type { FileOcr, FileVision, OcrEngine } from "@/lib/generated/prisma/client";
 
 import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
-import { fileKind, inlineContentType } from "@/lib/content/mime";
+import { fileKind, imageContentType } from "@/lib/content/mime";
+import { pagesWithoutText } from "@/lib/content/sources";
 import { blobExists, blobPath } from "@/lib/content/storage";
 import { dataPath } from "@/lib/data-dir";
 import { positiveIntFromEnv } from "@/lib/env-number";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { enqueue, wakeIfDue } from "@/lib/jobs/queue";
-import { ocrBin } from "@/lib/ocr/config";
-import { joinNotes, limitNote, unreadableNote, type PageFailure } from "@/lib/ocr/notes";
+import { joinNotes, limitNote, shortenedNote, unreadableNote, type PageFailure } from "@/lib/ocr/notes";
 import { knownPageCount, type OcrPage } from "@/lib/ocr/pages";
+import { DAMAGED_PAGE, rasterizePage } from "@/lib/ocr/raster";
 import { cleanOcrText, ocrCandidate } from "@/lib/ocr/run";
 import { ocrStatus } from "@/lib/ocr/settings";
 import { prisma } from "@/lib/prisma";
 import { requestIndex } from "@/lib/rag/indexing";
-import { assertDataPath, runTool, ToolError } from "@/lib/transcription/tools";
+import { assertDataPath } from "@/lib/transcription/tools";
 
 import { endpointForJob, sendForPlace } from "./background";
 import type { LlmClientDeps, LlmImage } from "./client";
@@ -94,10 +95,16 @@ export function visionPdftoppmArgs(opts: { input: string; page: number; outBase:
   return ["-f", p, "-l", p, "-scale-to", String(VISION_SCALE_TO), "-gray", "-png", "-singlefile", assertDataPath(opts.input), assertDataPath(opts.outBase)];
 }
 
-/** Ausgabe des Modells → Text einer Seite (oder leer). */
-export function cleanVisionText(raw: string): string {
+/** Ausgabe des Modells → Text einer Seite (oder leer); `shortened`: länger als erlaubt, Rest verworfen. */
+export function cleanVisionText(raw: string): { text: string; shortened: boolean } {
   const t = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^```[a-z]*\n?|\n?```$/g, "");
-  return cleanOcrText(t).slice(0, VISION_PAGE_MAX_CHARS);
+  const text = cleanOcrText(t);
+  return { text: text.slice(0, VISION_PAGE_MAX_CHARS), shortened: text.length > VISION_PAGE_MAX_CHARS };
+}
+
+/** Kann das Bildmodell diese Datei lesen? Wie die Texterkennung, aber ohne Bildformate, die es nicht annimmt (TIFF, BMP). */
+function visionCandidate(f: { name: string; mimeType: string; size: number }): boolean {
+  return ocrCandidate(f) && (fileKind(f.name, f.mimeType) === "pdf" || (imageContentType(f.name) ?? "") in MEDIA_TYPES);
 }
 
 /** Hat Tesseract kaum etwas gefunden? (Buchstaben je gelesener Seite unter der Schwelle.) */
@@ -173,7 +180,7 @@ async function enqueueVision(fileId: string, sha256: string, opts: { pages?: num
 export async function requestVisionIfNeeded(fileId: string, opts: { pages?: number[]; pagesTotal?: number } = {}): Promise<boolean> {
   const f = await fileWithState(fileId);
   // Archiviertes Projekt oder Topic (Regel 7/7a): ruht.
-  if (!f || f.project.archivedAt || f.topic?.archivedAt || !ocrCandidate(f)) return false;
+  if (!f || f.project.archivedAt || f.topic?.archivedAt || !visionCandidate(f)) return false;
   if (!endpointFor(await effectiveLlm({ projectId: f.projectId, topicId: f.topicId }), "readImages")) return false;
   const status = await ocrStatus();
   if (fileKind(f.name, f.mimeType) === "pdf" && !status.pdftoppm) return false;
@@ -183,7 +190,7 @@ export async function requestVisionIfNeeded(fileId: string, opts: { pages?: numb
 
 /** Kann „Mit KI lesen“ an dieser Datei angeboten werden? (ohne Rechteprüfung — die macht der Aufrufer) */
 export async function visionAvailableFor(place: Place, f: { name: string; mimeType: string; size: number }): Promise<boolean> {
-  if (!ocrCandidate(f)) return false;
+  if (!visionCandidate(f)) return false;
   return Boolean(endpointFor(await effectiveLlm(place), "readImages"));
 }
 
@@ -193,7 +200,7 @@ export async function readFileWithAi(actor: Actor, fileId: string): Promise<void
   if (!f) throw new NotFoundError("Datei nicht gefunden.");
   const place = { projectId: f.projectId, topicId: f.topicId };
   await requireContentRole(actor, place, "EDITOR", { changes: true });
-  if (!ocrCandidate(f)) throw new ValidationError("Diese Datei ist kein Scan und kein Foto.");
+  if (!visionCandidate(f)) throw new ValidationError("Diese Datei ist kein Scan und kein Foto, oder ihr Bildformat kann das Bildmodell nicht lesen.");
   if (!endpointFor(await effectiveLlm(place), "readImages")) throw new ValidationError("Für diesen Ort ist „Scans und Fotos lesen“ nicht eingeschaltet.");
   await enqueueVision(f.id, f.sha256, { force: true });
   // Ein schon wartender Auftrag (ohne force) wird zum ausdrücklichen.
@@ -213,6 +220,16 @@ function pagesToRead(isPdf: boolean, payloadPages: number[] | undefined, max: nu
   if (!isPdf) return [1];
   const list = payloadPages?.length ? payloadPages : Array.from({ length: max }, (_, i) => i + 1);
   return [...new Set(list.filter((p) => Number.isInteger(p) && p >= 1))].sort((a, b) => a - b).slice(0, max);
+}
+
+/** Seiten ohne Textebene; null, wenn der Auszug scheitert (dann wie bisher von vorn). */
+async function textlessPages(f: { name: string; mimeType: string; size: number; sha256: string }, signal?: AbortSignal): Promise<number[] | null> {
+  try {
+    return await pagesWithoutText(f, { signal });
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    return null;
+  }
 }
 
 async function saveVision(fileId: string, sha256: string, data: { state: "DONE" | "FAILED"; endpointId: string; endpointName: string; model: string; pageCount: number; pagesDone: number; message: string | null }) {
@@ -244,7 +261,7 @@ export async function runVisionJob(
   }
   let imageType: LlmImage["mediaType"] | null = null;
   if (!isPdf) {
-    imageType = MEDIA_TYPES[inlineContentType(f.name, f.mimeType) ?? ""] ?? null;
+    imageType = MEDIA_TYPES[imageContentType(f.name) ?? ""] ?? null;
     const problem = !imageType ? "Dieses Bildformat nimmt das Bildmodell nicht an (PNG, JPEG, WebP, GIF)." : f.size > VISION_MAX_IMAGE_BYTES ? "Das Bild ist größer als 5 MB und wird nicht an das Bildmodell geschickt." : null;
     if (problem) {
       await saveVision(f.id, f.sha256, { state: "FAILED", ...info, pageCount: 1, pagesDone: 0, message: problem });
@@ -253,10 +270,13 @@ export async function runVisionJob(
   }
 
   const max = visionMaxPages(env);
-  const wanted = pagesToRead(isPdf, payload.pages, max);
+  // „Mit KI lesen“ bringt keine Seitenliste mit: Seiten mit Textebene zu lesen, kostete nur Anfragen — ihr Text gewinnt ohnehin (Issue #176).
+  const pages = payload.pages?.length ? payload.pages : isPdf ? ((await textlessPages(f, opts.signal)) ?? undefined) : undefined;
   // Gezählt wird wie bei der Texterkennung (lib/ocr/run.ts): mit Liste die Seiten ohne Text, sonst alle Seiten des PDFs.
-  const hasList = Boolean(payload.pages?.length);
-  const total = !isPdf ? 1 : hasList ? Math.max(wanted.length, payload.pagesTotal ?? payload.pages!.length) : await knownPageCount(f.id);
+  const hasList = Boolean(pages?.length);
+  const known = isPdf ? await knownPageCount(f.id) : null;
+  const wanted = pagesToRead(isPdf, pages, hasList || known === null ? max : Math.min(max, known));
+  const total = !isPdf ? 1 : hasList ? Math.max(wanted.length, payload.pagesTotal ?? pages!.length) : known;
   const deadline = Date.now() + VISION_TIMEOUT_MS;
   const work = path.join(dataPath("texterkennung"), `${f.id}-ki-${randomUUID()}`);
   await mkdir(work, { recursive: true });
@@ -265,6 +285,7 @@ export async function runVisionJob(
   let timedOut: string | null = null;
   let pastEnd = false;
   const failures: PageFailure[] = [];
+  const shortened: number[] = [];
   try {
     for (const page of wanted) {
       if (Date.now() > deadline) {
@@ -272,23 +293,23 @@ export async function runVisionJob(
         break;
       }
       let bytes: Buffer;
+      let damaged = false;
       let mediaType: LlmImage["mediaType"] = "image/png";
       if (isPdf) {
         const outBase = path.join(work, `seite-${page}`);
-        try {
-          await runTool(ocrBin("pdftoppm", env), visionPdftoppmArgs({ input: blobPath(f.sha256), page, outBase }), { timeoutMs: 180_000, signal: opts.signal, env, maxStdout: 4096 });
-        } catch (err) {
-          if (err instanceof ToolError && err.kind === "aborted") throw err;
-          // Seite hinter dem Ende (ohne Seitenliste geraten): hier aufhören.
-          if (!hasList && page > 1) {
-            pastEnd = true;
-            break;
-          }
-          failures.push({ page, reason: "Umwandeln in ein Bild fehlgeschlagen" });
+        const res = await rasterizePage(visionPdftoppmArgs({ input: blobPath(f.sha256), page, outBase }), outBase, { timeoutMs: 180_000, signal: opts.signal, env, lengthKnown: total !== null });
+        if (res.kind === "end") {
+          pastEnd = true;
+          break;
+        }
+        if (res.kind === "failed") {
+          failures.push({ page, reason: res.reason });
+          opts.log?.(`Seite ${page}: ${res.detail}`);
           continue;
         }
-        const file = `${outBase}.png`;
-        if ((await stat(file)).size > VISION_MAX_IMAGE_BYTES) {
+        const file = res.file;
+        damaged = res.damaged;
+        if (res.bytes > VISION_MAX_IMAGE_BYTES) {
           failures.push({ page, reason: "Das Bild der Seite ist zu groß" });
           await rm(file, { force: true });
           continue;
@@ -307,7 +328,7 @@ export async function runVisionJob(
           const now = await prisma.fileEntry.findUnique({ where: { id: f.id }, select: { projectId: true, topicId: true } });
           return now;
         },
-        request: { system: visionSystemPrompt(), user: visionUserPrompt(page, wanted.length), images: [{ mediaType, data: bytes.toString("base64") }], signal: opts.signal },
+        request: { system: visionSystemPrompt(), user: visionUserPrompt(page, known ?? Math.max(page, wanted.length)), images: [{ mediaType, data: bytes.toString("base64") }], signal: opts.signal },
         deps: { fetch: opts.fetch },
       });
       if (sent.kind === "moved") return "moved";
@@ -316,15 +337,17 @@ export async function runVisionJob(
         failures.push({ page, reason: sent.message.slice(0, 200) });
         continue;
       }
-      const text = cleanVisionText(sent.text);
+      const { text, shortened: cut } = cleanVisionText(sent.text);
+      if (cut) shortened.push(page);
       if (text) found.push({ page, text });
+      else if (damaged) failures.push({ page, reason: DAMAGED_PAGE });
       opts.log?.(`Seite ${page}: gelesen (${done}/${wanted.length})`);
     }
   } finally {
     await rm(work, { recursive: true, force: true }).catch(() => undefined);
   }
 
-  const problem = joinNotes(unreadableNote(failures), timedOut);
+  const problem = joinNotes(unreadableNote(failures), shortenedNote(shortened, VISION_PAGE_MAX_CHARS, isPdf), timedOut);
   const limit = timedOut ? null : limitNote({ read: wanted.length, total, more: !pastEnd, withoutText: hasList, ai: true });
   const note = joinNotes(problem, limit);
   await saveVision(f.id, f.sha256, { state: found.length || done ? "DONE" : "FAILED", ...info, pageCount: wanted.length, pagesDone: done, message: found.length || problem ? note : joinNotes("Das Bildmodell hat keinen Text erkannt.", limit) });

@@ -42,6 +42,23 @@ export function mergeOcr(result: ExtractResult, ocr: readonly OcrPage[], kind: F
   return pages.some((p) => p.trim()) ? { format: "pages", pages } : null;
 }
 
+/** Seiten (ab 1) eines Scans, denen die Textebene fehlt; undefined = kein Scan oder unbekannt. */
+function emptyPagesOf(result: ExtractResult): number[] | undefined {
+  if (result.ok) return result.emptyPages;
+  return result.meta?.pageCount ? Array.from({ length: result.meta.pageCount }, (_, i) => i + 1) : undefined;
+}
+
+/**
+ * Seiten eines PDF-Scans ohne Textebene, frisch aus dem Inhalt bestimmt (für
+ * „Mit KI lesen“): Nur in diese Seiten setzt `mergeOcr` gelesenen Text ein.
+ * Null, wenn sie sich nicht bestimmen lassen.
+ */
+export async function pagesWithoutText(f: { name: string; mimeType: string; size: number; sha256: string }, opts: { signal?: AbortSignal } = {}): Promise<number[] | null> {
+  if (f.size > MAX_INDEX_FILE_BYTES) return null;
+  const result = await extractDocument(await readBlob(f.sha256), { name: f.name, mimeType: f.mimeType }, opts);
+  return (result.scan && emptyPagesOf(result)) || null;
+}
+
 export const noteSource: SourceProvider = {
   type: "NOTE",
   label: "Notiz",
@@ -107,7 +124,7 @@ export const fileSource: SourceProvider = {
     const ocr = result.scan ? await ocrPagesFor(f.id, f.sha256) : null;
     const withOcr = ocr?.length ? mergeOcr(result, ocr, kind) : null;
     if (withOcr) return { ...base, document: withOcr, truncated: result.ok ? result.truncated : false, insight: { meta: result.meta, scan: true, ocr: true } };
-    const emptyPages = result.ok ? result.emptyPages : result.meta?.pageCount ? Array.from({ length: result.meta.pageCount }, (_, i) => i + 1) : undefined;
+    const emptyPages = emptyPagesOf(result);
     const insight = { meta: result.meta, ...(result.scan ? { scan: true, emptyPages } : {}), ...(result.ok && result.skippedPages ? { skippedPages: result.skippedPages } : {}) };
     if (!result.ok) return { ...base, unsupported: result.reason, insight };
     return { ...base, document: result.document, truncated: result.truncated, insight };

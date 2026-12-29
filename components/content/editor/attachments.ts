@@ -9,7 +9,7 @@
  *
  * Die Helfer oben sind rein (testbar), `uploadAttachment` braucht den Browser.
  */
-import { fileKind } from "@/lib/content/mime";
+import { previewKind } from "@/lib/content/mime";
 import { NOTE_ATTACHMENT_FOLDER } from "@/lib/content/names";
 
 import { putFile, UploadError } from "../upload-client";
@@ -29,7 +29,7 @@ export function escapeLinkText(text: string): string {
 /** Markdown-Verweis auf eine hochgeladene Datei: Rasterbild eingebettet, sonst Link. */
 export function attachmentMarkdown(name: string, fileId: string): string {
   const label = escapeLinkText(name);
-  return fileKind(name) === "image" ? `![${label}](${fileContentUrl(fileId)})` : `[${label}](${fileContentUrl(fileId)})`;
+  return previewKind(name) === "image" ? `![${label}](${fileContentUrl(fileId)})` : `[${label}](${fileContentUrl(fileId)})`;
 }
 
 /** Platzhalter während des Hochladens (eindeutig je Upload, damit er sich ersetzen lässt). */
