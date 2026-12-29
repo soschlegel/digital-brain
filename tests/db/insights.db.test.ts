@@ -11,7 +11,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { ocrLine } from "@/components/insights/insight-panel";
 import { createBookmark } from "@/lib/bookmarks/service";
 import { recordSourceCalendarEntry } from "@/lib/calendar/source-entries";
-import { createFile } from "@/lib/content/files";
+import { createFile, replaceFile } from "@/lib/content/files";
 import { insightHook } from "@/lib/insights/hook";
 import { setProjectArchived, setTopicArchived } from "@/lib/projects/archive";
 import { BACKFILL_BATCH, RULES_VERSION_KEY, runInsightAnalyze, runInsightBackfill, setOcr, type InsightBackfillPayload } from "@/lib/insights/backfill";
@@ -456,6 +456,123 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
       process.env.OCR_MAX_PAGES = "3";
       const { payload } = await scan(mixed());
       expect(await runOcrJob({ fileId: payload.fileId, sha256: payload.sha256, pages: payload.pages })).toBe("done");
+    });
+  });
+
+  describe("Weitere Lesegrenzen (Issue #173)", () => {
+    type OcrPayload = { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number };
+    const TEXT = ["Diese Seite hat eine eigene Textebene mit genug Zeichen."];
+    let run = 0;
+    afterEach(async () => {
+      for (const k of ["OCR_MAX_PAGES", "OCR_TEST_PAGES", "OCR_TEST_FAIL_PAGES"]) delete process.env[k];
+      await prisma.job.deleteMany({});
+    });
+    const pdf = (pages: string[][]) => Buffer.concat([makePdf(pages), Buffer.from(`\n% OCR-TEST lesen ${++run}\n`)]);
+    const upload = async (name: string, content: Buffer, mimeType?: string) => {
+      const { user, actor } = await makeUser();
+      const project = await makeProject(user.id);
+      const file = await createFile(actor, { projectId: project.id, name, content, mimeType });
+      await prisma.job.deleteMany({});
+      await index("FILE", file.id);
+      const line = async () => ocrLine((await getSourceInsight(actor, "FILE", file.id))!);
+      return { actor, file, line };
+    };
+    const ocrJob = async () => {
+      const job = await prisma.job.findFirstOrThrow({ where: { type: "ocr.run", status: "PENDING" } });
+      await prisma.job.update({ where: { id: job.id }, data: { status: "DONE", dedupeKey: null } });
+      return job.payload as OcrPayload;
+    };
+
+    it("PDF mit einzelnen eingescannten Seiten: Hinweis, aber keine Texterkennung", async () => {
+      const { actor, file, line } = await upload("gemischt.pdf", pdf([TEXT, [], TEXT, [], TEXT]));
+      expect(await prisma.job.count({ where: { type: "ocr.run" } })).toBe(0);
+      expect(await line()).toBe("2 Seiten ohne Text wurden nicht gelesen (eingescannt oder leer).");
+      // Kein Scan: weder Nachholen beim Einschalten noch „Mit KI lesen“.
+      const v = (await getSourceInsight(actor, "FILE", file.id))!;
+      expect(v.facts.scan).toBeUndefined();
+      expect(v.vision).toBeNull();
+
+      expect(await (await upload("eine.pdf", pdf([TEXT, [], TEXT]))).line()).toBe("1 Seite ohne Text wurde nicht gelesen (eingescannt oder leer).");
+      expect(await (await upload("voll.pdf", pdf([TEXT, TEXT]))).line()).toBeNull();
+    });
+
+    it("schon früher ausgewertet: Der Hinweis kommt mit „Neu indexieren“", async () => {
+      const { file, line } = await upload("alt.pdf", pdf([TEXT, [], TEXT]));
+      // Wie vor dem Update gespeichert: ohne die neue Angabe, mit anderem Hash.
+      await prisma.sourceInsight.update({ where: { sourceType_sourceId: { sourceType: "FILE", sourceId: file.id } }, data: { sourceHash: "alt", facts: { kind: "pdf", pageCount: 3 } } });
+      expect(await line()).toBeNull();
+      await index("FILE", file.id);
+      expect(await line()).toContain("1 Seite ohne Text wurde nicht gelesen");
+    });
+
+    it("Foto zu groß oder in einem fremden Format: der wahre Grund statt „wartet“", async () => {
+      const big = await upload("gross.jpg", Buffer.alloc(20 * 1024 * 1024 + 1, ++run));
+      expect(await prisma.job.count({ where: { type: "ocr.run" } })).toBe(0);
+      expect(await big.line()).toBe("Nicht gelesen: Das Bild ist größer als 20 MB.");
+      const format = "Nicht gelesen: Dieses Bildformat wird nicht unterstützt (möglich sind PNG, JPEG, WebP, BMP und GIF).";
+      expect(await (await upload("foto.avif", Buffer.from([0, 1, 2, ++run]))).line()).toBe(format);
+      expect(await (await upload("handy.heic", Buffer.from([0, 1, 2, ++run]), "image/heic")).line()).toBe(format);
+      // Lesbares Foto und fremde Binärdatei: wie bisher.
+      await setOcr((await makeUser("ADMIN")).actor, false);
+      expect(await (await upload("klein.jpg", Buffer.from([0, 1, 2, ++run]))).line()).toContain("noch kein erkannter Text");
+      expect(await (await upload("archiv.zip", Buffer.from([0, 1, 2, ++run]))).line()).toBeNull();
+    });
+
+    it("mehrere unlesbare Seiten: Anzahl und die ersten, neben der Seitengrenze", async () => {
+      process.env.OCR_MAX_PAGES = "6";
+      process.env.OCR_TEST_FAIL_PAGES = "1,2,4,5";
+      const many = await upload("defekt.pdf", pdf(Array.from({ length: 8 }, () => [])));
+      expect(await runOcrJob(await ocrJob())).toBe("partial");
+      expect(await many.line()).toMatch(/4 Seiten ließen sich nicht lesen \(Seiten 1, 2, 4 und weitere\).*\. Nur 6 von 8 Seiten ohne Text wurden gelesen\.$/);
+
+      process.env.OCR_TEST_FAIL_PAGES = "2";
+      const one = await upload("defekt1.pdf", pdf([[], [], []]));
+      expect(await runOcrJob(await ocrJob())).toBe("partial");
+      expect(await one.line()).toContain("Seite 2 ließ sich nicht lesen: ");
+    });
+
+    it("ohne Seitenliste: genau an der Grenze kein Hinweis, darüber mit der Gesamtzahl", async () => {
+      process.env.OCR_MAX_PAGES = "3";
+      process.env.OCR_TEST_PAGES = "3";
+      const exact = await upload("genau.pdf", pdf([[], [], []]));
+      const { fileId, sha256 } = await ocrJob();
+      expect(await runOcrJob({ fileId, sha256 })).toBe("done");
+      expect(await exact.line()).toBe("Text per Texterkennung gelesen (3 Seiten, regelbasiert ohne KI).");
+
+      process.env.OCR_TEST_PAGES = "5";
+      const over = await upload("mehr.pdf", pdf([[], [], [], [], []]));
+      const p = await ocrJob();
+      expect(await runOcrJob({ fileId: p.fileId, sha256: p.sha256 })).toBe("partial");
+      expect(await over.line()).toContain("Nur 3 von 5 Seiten wurden gelesen.");
+
+      // Auswertung älter als die Fassung der Datei: Seitenzahl unbekannt, vorsichtiger Wortlaut.
+      const stale = await upload("ersetzt.pdf", pdf([[], [], []]));
+      const s = await ocrJob();
+      await prisma.sourceInsight.update({ where: { sourceType_sourceId: { sourceType: "FILE", sourceId: s.fileId } }, data: { analyzedAt: new Date("2026-01-01T00:00:00Z") } });
+      expect(await runOcrJob({ fileId: s.fileId, sha256: s.sha256 })).toBe("partial");
+      expect(await stale.line()).toContain("Nur die ersten 3 Seiten wurden gelesen.");
+    });
+
+    it("neue Version: Ergebnis der alten Fassung steht nicht mehr da, eine KI-Herkunft bleibt nicht hängen", async () => {
+      const { actor, file, line } = await upload("wechsel.pdf", pdf([[], []]));
+      await runOcrJob(await ocrJob());
+      await prisma.fileOcr.update({ where: { fileId: file.id }, data: { engine: "LLM", endpointName: "Alt", model: "alt" } });
+      await replaceFile(actor, file.id, { baseVersion: 1, name: "wechsel.pdf", content: pdf([[], [], []]) });
+      await prisma.job.deleteMany({});
+      expect(await line()).not.toContain("gelesen");
+      await index("FILE", file.id);
+      await runOcrJob(await ocrJob());
+      expect(await line()).toBe("Text per Texterkennung gelesen (3 Seiten, regelbasiert ohne KI).");
+    });
+
+    it("langer Text: vermerkt, dass nur der Anfang ausgewertet ist", async () => {
+      const long = "Die Hausverwaltung hat alle Eigentümer über den Stand der Arbeiten informiert.\n\n".repeat(2000);
+      const { actor, file } = await upload("lang.txt", Buffer.from(`${long}Zahlbar sind 84,50 EUR.`));
+      const v = (await getSourceInsight(actor, "FILE", file.id))!;
+      expect(v.amounts).toEqual([]);
+      expect(v.facts.partial).toBe(true);
+      const short = await upload("kurz.txt", Buffer.from("Zahlbar sind 84,50 EUR."));
+      expect((await getSourceInsight(short.actor, "FILE", short.file.id))!.facts.partial).toBeUndefined();
     });
   });
 

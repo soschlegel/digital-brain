@@ -23,6 +23,7 @@ import { Badge, badgeClass } from "@/components/ui/badge";
 import type { Actor } from "@/lib/access";
 import { sourceAbsoluteUrl, subjectOf } from "@/lib/calendar/source-entries";
 import type { InsightFacts } from "@/lib/insights/service";
+import { ANALYZE_MAX_CHARS } from "@/lib/insights/analyze";
 import { getSourceInsight, type InsightView } from "@/lib/insights/view";
 import { getAiSuggestions } from "@/lib/llm/suggest";
 
@@ -59,18 +60,34 @@ function sourceEvent(s: Parameters<typeof dialogEvent>[0], url: string, sourceTy
   return { ...ev, description: [ev.description || null, back].filter(Boolean).join("\n\n") };
 }
 
-export function ocrLine(v: Pick<InsightView, "ocr" | "facts" | "vision">): string | null {
+type ReadState = Pick<InsightView, "ocr" | "facts" | "vision" | "imageProblem">;
+
+/** Stand des Lesens (Texterkennung, Bildmodell). Beide Meldungen stehen nebeneinander, keine verdeckt die andere. */
+export function ocrLine(v: ReadState): string | null {
+  if (!v.vision?.pending) return readLine(v);
+  if (!v.vision.waiting) return "Das Bildmodell liest die Datei …";
+  // Das Warten kann Tage dauern: Was schon gelesen ist, bleibt so lange sichtbar.
+  const sofar = v.ocr && v.ocr.state !== "PENDING" ? ` ${readLine(v)}` : "";
+  return `Wartet, bis der KI-Endpunkt wieder erreichbar ist — dann liest das Bildmodell die Datei.${sofar}`;
+}
+
+function readLine(v: ReadState): string | null {
   const o = v.ocr;
-  if (v.vision?.pending) return v.vision.waiting ? "Wartet, bis der KI-Endpunkt wieder erreichbar ist — dann liest das Bildmodell die Datei." : "Das Bildmodell liest die Datei …";
-  if (!o) return v.facts.scan ? "Gescannt, ohne Textebene — noch kein erkannter Text (Texterkennung wartet, ist ausgeschaltet oder nicht verfügbar)." : null;
+  const ai = v.vision?.message ? ` Bildmodell: ${v.vision.message}` : "";
+  if (!o) {
+    if (v.imageProblem) return v.imageProblem;
+    if (v.facts.scan) return `Gescannt, ohne Textebene — noch kein erkannter Text (Texterkennung wartet, ist ausgeschaltet oder nicht verfügbar).${ai}`;
+    const n = v.facts.skippedPages;
+    return n ? `${n === 1 ? "1 Seite ohne Text wurde" : `${n} Seiten ohne Text wurden`} nicht gelesen (eingescannt oder leer).` : null;
+  }
   if (o.state === "PENDING") return "Texterkennung läuft …";
   const pages = `${o.pagesDone} ${o.pagesDone === 1 ? "Seite" : "Seiten"}`;
   // Die Meldungen enden meist selbst mit einem Punkt; die Zeile setzt ihren eigenen.
   const note = o.message ? ` — ${o.message.replace(/\.$/, "")}` : "";
-  if (o.engine === "LLM" && o.found) return `Text per KI gelesen (Bildmodell ${o.endpointName ?? "unbekannt"}${o.model ? `, Modell ${o.model}` : ""}; ${pages})${note}. Kann Lesefehler enthalten.`;
-  if (o.state === "FAILED") return `Texterkennung fehlgeschlagen${o.message ? `: ${o.message}` : "."}`;
-  if (!o.found) return `Texterkennung: kein Text erkannt.${o.message ? ` ${o.message}` : ""}${v.vision?.message ? ` Bildmodell: ${v.vision.message}` : ""}`;
-  return `Text per Texterkennung gelesen (${pages}, regelbasiert ohne KI)${note}.`;
+  if (o.engine === "LLM" && o.found) return `Text per KI gelesen (Bildmodell ${o.endpointName ?? "unbekannt"}${o.model ? `, Modell ${o.model}` : ""}; ${pages})${note}. Kann Lesefehler enthalten.${o.ocrMessage ? ` Texterkennung davor: ${o.ocrMessage}` : ""}`;
+  if (o.state === "FAILED") return `Texterkennung fehlgeschlagen${o.message ? `: ${o.message}` : "."}${ai}`;
+  if (!o.found) return `Texterkennung: kein Text erkannt.${o.message ? ` ${o.message}` : ""}${ai}`;
+  return `Text per Texterkennung gelesen (${pages}, regelbasiert ohne KI)${note}.${ai}`;
 }
 
 export async function SourceInsightPanel({ actor, sourceType, sourceId }: { actor: Actor; sourceType: "FILE" | "BOOKMARK"; sourceId: string }) {
@@ -112,6 +129,12 @@ export async function SourceInsightPanel({ actor, sourceType, sourceId }: { acto
             </div>
           ))}
         </dl>
+      )}
+
+      {v.facts.partial && (
+        <p className="text-sm text-muted" data-testid="insight-partial">
+          Langer Text: Kurzauszug, Termine, Beträge und IBANs stammen nur aus den ersten {ANALYZE_MAX_CHARS.toLocaleString("de-DE")} Zeichen.
+        </p>
       )}
 
       {ocr && (

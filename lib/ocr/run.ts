@@ -29,7 +29,8 @@ import { requestIndex } from "@/lib/rag/indexing";
 import { assertDataPath, runTool, ToolError } from "@/lib/transcription/tools";
 
 import { OCR_DPI, OCR_IMAGE_TYPES, OCR_LANGUAGES, OCR_MAX_IMAGE_BYTES, OCR_PAGE_TIMEOUT_MS, ocrBin, ocrMaxPages, ocrTimeoutMs } from "./config";
-import type { OcrPage } from "./pages";
+import { joinNotes, limitNote, unreadableNote, type PageFailure } from "./notes";
+import { knownPageCount, type OcrPage } from "./pages";
 import { isOcrEnabled, ocrStatus } from "./settings";
 
 declare module "@/lib/jobs/types" {
@@ -52,9 +53,23 @@ export function ocrDedupeKey(fileId: string): string {
 export function ocrCandidate(f: { name: string; mimeType: string; size: number }): boolean {
   const kind = fileKind(f.name, f.mimeType);
   if (kind === "pdf") return true;
-  if (kind !== "image") return false;
-  const type = inlineContentType(f.name, f.mimeType);
-  return Boolean(type && OCR_IMAGE_TYPES.has(type)) && f.size <= OCR_MAX_IMAGE_BYTES;
+  return kind === "image" && ocrImageProblem(f) === null;
+}
+
+/** Bilder, die Browser bzw. App nicht als Foto führen, Anwender aber schon (iPhone-Fotos, Scanner). */
+const FOREIGN_IMAGE = /\.(heic|heif|tiff?)$/i;
+
+/**
+ * Warum die Texterkennung dieses Bild nie liest (Größe, Format) — null, wenn
+ * sie es kann oder es kein Bild ist. Sonst sähe es aus, als käme noch etwas.
+ */
+export function ocrImageProblem(f: { name: string; mimeType: string; size: number }): string | null {
+  const kind = fileKind(f.name, f.mimeType);
+  if (kind !== "image" && !(kind === "other" && (f.mimeType.startsWith("image/") || FOREIGN_IMAGE.test(f.name)))) return null;
+  const type = kind === "image" ? inlineContentType(f.name, f.mimeType) : null;
+  if (!type || !OCR_IMAGE_TYPES.has(type)) return "Nicht gelesen: Dieses Bildformat wird nicht unterstützt (möglich sind PNG, JPEG, WebP, BMP und GIF).";
+  if (f.size > OCR_MAX_IMAGE_BYTES) return `Nicht gelesen: Das Bild ist größer als ${OCR_MAX_IMAGE_BYTES / 1024 / 1024} MB.`;
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -133,8 +148,9 @@ export async function runOcrJob(payload: { fileId: string; sha256: string; pages
 
   const max = ocrMaxPages(env);
   const wanted = pagesToRead(isPdf, payload.pages, max);
-  // Alle Seiten ohne Text, auch die hinter der Grenze (nur mit Seitenliste bekannt).
-  const total = isPdf ? Math.max(wanted.length, payload.pagesTotal ?? payload.pages?.length ?? 0) : wanted.length;
+  // Mit Seitenliste zählen alle Seiten ohne Text, auch die hinter der Grenze; ohne Liste alle Seiten des PDFs, falls bekannt.
+  const hasList = Boolean(payload.pages?.length);
+  const total = !isPdf ? 1 : hasList ? Math.max(wanted.length, payload.pagesTotal ?? payload.pages!.length) : await knownPageCount(f.id);
   const started = Date.now();
   const deadline = started + ocrTimeoutMs(env);
   const root = dataPath("texterkennung");
@@ -142,14 +158,14 @@ export async function runOcrJob(payload: { fileId: string; sha256: string; pages
   await mkdir(work, { recursive: true });
   const found: OcrPage[] = [];
   let done = 0;
-  let stopped: string | null = null;
-  let timedOut = false;
+  let timedOut: string | null = null;
+  let pastEnd = false;
+  const failures: PageFailure[] = [];
   try {
     for (const page of wanted) {
       const left = deadline - Date.now();
       if (left <= 1000) {
-        stopped = `Zeitlimit erreicht: ${done} von ${total} Seiten erkannt.`;
-        timedOut = true;
+        timedOut = `Zeitlimit erreicht: ${done} von ${total ?? wanted.length} Seiten erkannt.`;
         break;
       }
       const timeoutMs = Math.min(left, OCR_PAGE_TIMEOUT_MS);
@@ -161,9 +177,12 @@ export async function runOcrJob(payload: { fileId: string; sha256: string; pages
         } catch (err) {
           if (err instanceof ToolError && err.kind === "aborted") throw err;
           // Seite hinter dem Ende (ohne Seitenliste geraten) oder kaputt: hier aufhören bzw. überspringen.
-          if (!payload.pages?.length && page > 1) break;
+          if (!hasList && page > 1) {
+            pastEnd = true;
+            break;
+          }
           if (err instanceof ToolError && err.kind === "timeout") {
-            stopped = `Seite ${page} ließ sich nicht in der vorgesehenen Zeit lesen.`;
+            failures.push({ page, reason: "Es dauerte zu lange" });
             continue;
           }
           throw err;
@@ -176,7 +195,7 @@ export async function runOcrJob(payload: { fileId: string; sha256: string; pages
         if (text) found.push({ page, text });
       } catch (err) {
         if (err instanceof ToolError && (err.kind === "aborted" || err.kind === "missing")) throw err;
-        stopped = `Seite ${page}: ${err instanceof Error ? err.message.slice(0, 200) : "Fehler"}`;
+        failures.push({ page, reason: err instanceof Error ? err.message.slice(0, 200) : "Fehler" });
       } finally {
         if (isPdf) await rm(image, { force: true }).catch(() => undefined);
       }
@@ -191,10 +210,8 @@ export async function runOcrJob(payload: { fileId: string; sha256: string; pages
   } finally {
     await rm(work, { recursive: true, force: true }).catch(() => undefined);
   }
-  const truncatedByLimit = isPdf && !payload.pages?.length && wanted.length === max && done === max;
-  const limit = truncatedByLimit ? `Nur die ersten ${max} Seiten wurden gelesen.` : total > wanted.length ? `Nur ${wanted.length} von ${total} Seiten ohne Text wurden gelesen.` : null;
-  // Eine unlesbare Seite verdeckt die Seitengrenze nicht; das Zeitlimit nennt die Gesamtzahl schon selbst.
-  const message = stopped && limit && !timedOut ? `${stopped.replace(/\.?$/, ".")} ${limit}` : (stopped ?? limit);
+  // Unlesbare Seiten verdecken die Seitengrenze nicht; das Zeitlimit nennt die Gesamtzahl schon selbst.
+  const message = joinNotes(unreadableNote(failures), timedOut ?? limitNote({ read: wanted.length, total, more: !pastEnd, withoutText: hasList }));
   await saveOcr(f.id, f.sha256, { state: "DONE", pages: found, pageCount: wanted.length, pagesDone: done, message, durationMs: Date.now() - started });
   // Neuer Text → neu indexieren (nur dann: der Index des NAS ist teuer).
   if (found.length > 0) await requestIndex("FILE", f.id);
@@ -205,6 +222,7 @@ async function saveOcr(fileId: string, sha256: string, data: { state: "DONE" | "
   // Nur speichern, wenn der Inhalt noch derselbe ist (sonst gehört das Ergebnis zu einer alten Version).
   const current = await prisma.fileEntry.findUnique({ where: { id: fileId }, select: { sha256: true } });
   if (!current || current.sha256 !== sha256) return;
-  const row = { sha256, ...data };
+  // Herkunft mit zurücksetzen: Eine frühere Fassung hatte vielleicht das Bildmodell gelesen.
+  const row = { sha256, engine: "TESSERACT" as const, endpointName: null, model: null, ocrMessage: null, ...data };
   await prisma.fileOcr.upsert({ where: { fileId }, create: { fileId, ...row }, update: row });
 }

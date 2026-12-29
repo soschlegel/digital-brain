@@ -7,6 +7,29 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-29.6 — Klare Hinweise, wenn nicht alles gelesen wurde
+
+- **Mit KI lesen:** Das Bildmodell liest in der Regel nur 10 Seiten je Datei.
+  Bleiben Seiten übrig, steht das jetzt unter **Erstauswertung**, zum Beispiel
+  „Nur 10 von 34 Seiten mit KI gelesen“. Der Hinweis der Texterkennung bleibt
+  daneben stehen.
+- **PDFs mit einzelnen eingescannten Seiten:** Solche Seiten liest die App
+  weiterhin nicht, sagt es aber: „3 Seiten ohne Text wurden nicht gelesen“.
+- **Bilder, die nicht gelesen werden:** Ist ein Bild größer als 20 MB oder hat
+  es ein fremdes Format (etwa HEIC), steht jetzt dieser Grund da. Bisher sah es
+  aus, als käme noch etwas.
+- **Unlesbare Seiten:** Statt nur der letzten nennt die App die Anzahl und die
+  ersten betroffenen Seiten.
+- **Sehr lange Texte:** Kurzauszug, Termine, Beträge und IBANs stammen nur aus
+  den ersten 150.000 Zeichen. Das steht jetzt dabei.
+- **Kein falscher Hinweis mehr** bei Scans, die genau so viele Seiten haben, wie
+  die Texterkennung höchstens liest.
+- **Neue Version:** Unter **Erstauswertung** steht nicht mehr das Leseergebnis
+  der vorigen Fassung.
+- **Schon vorhandene Dateien:** Die Hinweise zu einzelnen eingescannten Seiten
+  und zu langen Texten erscheinen nach **Neu indexieren**, der zum KI-Lesen nach
+  **Erneut mit KI lesen**. Die Gründe bei Bildern stehen sofort da.
+
 ## 2026-12-29.5 — Hinweis, wenn die Texterkennung nicht alle Seiten liest ([#174](https://github.com/soschlegel/digital-brain/pull/174))
 
 - **Lange Scans:** Die Texterkennung liest je Datei nur eine begrenzte Zahl von

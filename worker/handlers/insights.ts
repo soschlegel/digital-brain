@@ -46,7 +46,7 @@ export const ocrLaneHandlers: JobHandlerMap = {
     try {
       const outcome = await runOcrJob(payload, { signal: ctx.signal, log: ctx.log });
       ctx.log(`Datei ${payload.fileId}: Texterkennung ${outcome}`);
-      if (outcome !== "gone" && outcome !== "unchanged" && (await requestVisionIfNeeded(payload.fileId, { pages: payload.pages }))) ctx.log(`Datei ${payload.fileId}: Bildmodell eingereiht`);
+      if (outcome !== "gone" && outcome !== "unchanged" && (await requestVisionIfNeeded(payload.fileId, { pages: payload.pages, pagesTotal: payload.pagesTotal }))) ctx.log(`Datei ${payload.fileId}: Bildmodell eingereiht`);
     } finally {
       clearInterval(timer);
     }
