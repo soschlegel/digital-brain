@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-29.3 — Seitenleiste bleibt stehen
+## 2026-12-29.3 — Seitenleiste bleibt stehen ([#172](https://github.com/soschlegel/digital-brain/pull/172))
 
 - **Seitenleiste am Computer:** Mit vielen Projekten wanderte die Leiste beim
   Scrollen nach oben aus dem Bild, und unter kurzen Seiten blieb viel leerer
