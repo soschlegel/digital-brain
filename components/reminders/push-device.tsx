@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { actionFailure } from "@/components/connection";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { SwitchButton } from "@/components/ui/switch";
 import { registerPushAction, unregisterPushAction } from "@/app/(app)/einstellungen/erinnerungen/actions";
 
@@ -60,6 +61,9 @@ export function PushDevice({ publicKey, knownEndpoints }: { publicKey: string; k
   const router = useRouter();
   const [state, setState] = useState<State>("checking");
   const [busy, setBusy] = useState(false);
+  // Enger als `busy`: Solange der Browser nach der Erlaubnis fragt, wird noch nichts gespeichert.
+  const [saving, setSaving] = useState(false);
+  useLeaveGuard(saving);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const known = knownEndpoints.join("\n");
 
@@ -109,6 +113,7 @@ export function PushDevice({ publicKey, knownEndpoints }: { publicKey: string; k
       }
       sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
       const json = sub.toJSON();
+      setSaving(true);
       const res = await registerPushAction({ endpoint: sub.endpoint, keys: { p256dh: json.keys?.p256dh ?? "", auth: json.keys?.auth ?? "" } });
       if (!res.ok) {
         await sub.unsubscribe().catch(() => undefined);
@@ -121,6 +126,7 @@ export function PushDevice({ publicKey, knownEndpoints }: { publicKey: string; k
     } catch (err) {
       setMessage({ ok: false, text: `Push ließ sich nicht einschalten${err instanceof Error && err.message ? ` (${err.message})` : ""}.` });
     } finally {
+      setSaving(false);
       setBusy(false);
     }
   }
@@ -132,6 +138,7 @@ export function PushDevice({ publicKey, knownEndpoints }: { publicKey: string; k
       const reg = await navigator.serviceWorker.getRegistration("/");
       const sub = reg ? await reg.pushManager.getSubscription() : null;
       if (sub) {
+        setSaving(true);
         const res = await unregisterPushAction(sub.endpoint);
         if (!res.ok) {
           setMessage({ ok: false, text: res.error ?? "Fehler." });
@@ -145,6 +152,7 @@ export function PushDevice({ publicKey, knownEndpoints }: { publicKey: string; k
     } catch (err) {
       setMessage({ ok: false, text: actionFailure(err, { result: "Push ist weiter eingeschaltet" }) });
     } finally {
+      setSaving(false);
       setBusy(false);
     }
   }

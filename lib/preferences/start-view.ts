@@ -14,7 +14,7 @@ export type StartView = (typeof START_VIEWS)[number];
 
 export const START_VIEW_LABEL: Record<StartView, string> = { alles: "Übersicht (alles)", ruhig: "Ruhig" };
 
-export const startViewField = z.enum(START_VIEWS);
+export const startViewField = z.enum(START_VIEWS, "Unbekannte Startansicht.");
 
 /** Gespeicherten Wert tolerant lesen: Unbekanntes = Standard. */
 export function startViewOf(value: string | null | undefined): StartView {

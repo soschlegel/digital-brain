@@ -223,6 +223,7 @@ Ein verbundener KI-Assistent kann Aufgaben auflisten, anlegen und abhaken und ih
 - **„Ich habe aus Versehen abgehakt.“** Tipp gleich danach unten auf **Rückgängig**. Ist die Meldung weg: Stell den Filter auf **Erledigt** und nimm das Häkchen dort weg.
 - **„In der Liste fehlt das ‚@morgen‘ aus meiner Zeile.“** Das ist Absicht: Die Liste zeigt stattdessen das Datum daneben. In der Notiz steht die Zeile unverändert.
 - **„Die Anmerkung zu meiner Aufgabe ist weg.“** Wurde die Zeile gelöscht oder ganz neu geschrieben? Dann steht die Anmerkung in der Notiz unter **Anmerkungen ohne Aufgabe**.
+- **„Der Browser fragt, ob ich die Seite verlassen will.“** Dein Häkchen wird gerade noch gespeichert. Bleib kurz auf der Seite, dann ist es sicher.
 - **„Ich kann nicht abhaken.“** Du darfst die Notiz nur lesen, oder die Zeile wurde inzwischen geändert. Lade die Seite neu.
 - **„Keine Verbindung – nicht gespeichert.“** Das Netz war kurz weg. Tipp noch einmal, sobald du wieder online bist. Dein Text bleibt so lange stehen. Steht dort **wahrscheinlich nicht gespeichert**, schau vorher kurz in die Liste, damit der Eintrag nicht doppelt dasteht.
 - **„Erledigtes ist verschwunden.“** Erledigte Aufgaben sind ausgeblendet. Stell den Filter auf **Erledigt** oder **Alle**. In der gelesenen Notiz stehen sie eingeklappt unter **Erledigt** unter ihrer Liste.

@@ -55,7 +55,9 @@ Unter **Farbschema** wählst du, wie die App aussieht:
 - **Hell**: immer hell,
 - **Dunkel**: immer dunkel.
 
-Die Wahl gilt sofort und auf allen Geräten, auf denen du angemeldet bist. Ohne JavaScript speicherst du sie mit **Speichern**.
+Die Wahl gilt sofort und auf allen Geräten, auf denen du angemeldet bist. Ohne JavaScript speicherst du sie mit **Speichern**. Klappt das Speichern nicht, springt die Auswahl zurück, und die App sagt, warum. Das gilt auch für **Startansicht** und die **Reihenfolge** der Projekte.
+
+> **Gut zu wissen:** Lädst du die Seite neu oder schließt den Tab, während eine Auswahl oder ein Schalter noch speichert, fragt der Browser nach. Bleib dann kurz auf der Seite, sonst kann die Änderung verloren gehen. Am Handy kommt diese Frage oft nicht.
 
 Unter **Startansicht** wählst du, was deine Startseite zeigt: **Übersicht (alles)** (Standard) oder **Ruhig**, nur Eingabefeld, höchstens drei Dinge für heute und ein Fundstück, ohne Zahlen. Mehr dazu unter [Ruhige Startansicht](01-erste-schritte.md#ruhige-startansicht).
 

@@ -18,3 +18,9 @@ export function switchView({ on, target, pending, state }: { on: boolean; target
   const settled = state.ok && (target === null || target === on);
   return { shown: on, error: state.error ?? null, message: settled ? (state.message ?? "Gespeichert.") : null };
 }
+
+/** Dasselbe für eine Auswahl (`ChoiceForm`): während des Speicherns die Wahl, danach immer der gespeicherte Wert. */
+export function choiceView<V extends string>({ value, target, pending, state }: { value: V; target: V | null; pending: boolean; state: ActionState }): { shown: V; error: string | null } {
+  if (pending) return { shown: target ?? value, error: null };
+  return { shown: value, error: state.error ?? null };
+}

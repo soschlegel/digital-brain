@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState, type ReactNode } from "react";
 
 import { guardFormAction } from "@/components/connection";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { switchView } from "@/components/ui/switch-state";
 import type { ActionState } from "@/lib/action";
 
@@ -98,6 +99,7 @@ export function SettingSwitch({
   testId?: string;
 }) {
   const [state, formAction, pending] = useActionState(guardFormAction(action), { ok: false });
+  useLeaveGuard(pending);
   const [target, setTarget] = useState<boolean | null>(null);
   const { shown, error, message } = switchView({ on, target, pending, state });
   const hintId = `${id}-hint`;

@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 
 import { resolveDueAction } from "@/app/(app)/projekte/task-actions";
 import { actionFailure } from "@/components/connection";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { runOwnChange } from "@/components/realtime/own-changes";
 import type { DueSuggestionItem } from "@/lib/tasks/due-suggestions";
 
@@ -13,6 +14,7 @@ type Decision = "accept" | "dismiss";
 function useResolve() {
   const router = useRouter();
   const [pending, start] = useTransition();
+  useLeaveGuard(pending);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const resolve = (decision: Decision, items: DueSuggestionItem[]) => {

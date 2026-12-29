@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 
 import { setPinAction } from "@/app/(app)/navigation-actions";
 import { ArchivedBadge, HiddenBadge } from "@/components/archived-badge";
+import { useLeaveGuard } from "@/components/leave-guard";
 import type { SidebarProject } from "@/lib/navigation/service";
 
 import { toggleProjectHidden } from "./hide-button";
@@ -40,6 +41,7 @@ export function NewDot() {
  */
 function PinButton({ project, nameId }: { project: SidebarProject; nameId: string }) {
   const [pending, start] = useTransition();
+  useLeaveGuard(pending);
   const label = project.pinned ? "Lösen" : "Anheften";
   return (
     <button
@@ -65,6 +67,7 @@ function PinButton({ project, nameId }: { project: SidebarProject; nameId: strin
  */
 function HideToggle({ project, nameId }: { project: SidebarProject; nameId: string }) {
   const [pending, start] = useTransition();
+  useLeaveGuard(pending);
   const label = project.hidden ? "Einblenden" : "Ausblenden";
   return (
     <button

@@ -13,6 +13,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { addTagAction, removeTagAction } from "@/app/(app)/stichworte/actions";
 import { focusSearchOrList, typedCharacter } from "@/components/focus-without-keyboard";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { CloseIcon } from "@/components/shell/icons";
 import { TAG_NAME_MAX, tagHref, tagKey } from "@/lib/tags/normalize";
 
@@ -28,6 +29,7 @@ export function TagEditor({ type, id, initial, canEdit }: { type: "NOTE" | "BOOK
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  useLeaveGuard(pending);
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);

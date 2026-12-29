@@ -3,12 +3,14 @@
 import { useTransition } from "react";
 
 import { setPinAction } from "@/app/(app)/navigation-actions";
+import { useLeaveGuard } from "@/components/leave-guard";
 
 import { PinIcon } from "./icons";
 
 /** „Anheften“ im Projektkopf — dieselbe Aktion wie am Eintrag der Seitenleiste. */
 export function PinButton({ projectId, pinned }: { projectId: string; pinned: boolean }) {
   const [pending, start] = useTransition();
+  useLeaveGuard(pending);
   return (
     <button
       type="button"

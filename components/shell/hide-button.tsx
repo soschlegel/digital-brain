@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 
 import { setHiddenAction } from "@/app/(app)/navigation-actions";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { showToast } from "@/components/ui/toast";
 
 import { EyeOffIcon } from "./icons";
@@ -39,6 +40,7 @@ export async function toggleProjectHidden(project: { id: string; name: string },
  */
 export function HideButton({ projectId, projectName, hidden }: { projectId: string; projectName: string; hidden: boolean }) {
   const [pending, start] = useTransition();
+  useLeaveGuard(pending);
   return (
     <button
       type="button"
