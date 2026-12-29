@@ -19,8 +19,18 @@ Lokal starten: README, Abschnitt „Lokal entwickeln“ (Datenbank auf Port
 
 ### Entwicklungsserver: lädt neu oder antwortet mit 500
 
-- **Seite lädt endlos neu:** Der Browser erreicht die HMR-Verbindung
-  (`/_next/hmr`) nicht und lädt nach 12 Fehlversuchen neu, rund alle 40 s.
+- **Seite lädt mehrmals je Sekunde neu** (oft `/login`, #144): Fehler in
+  Turbopack ab Next 16.4 ([vercel/next.js#100267](https://github.com/vercel/next.js/issues/100267)).
+  Stellt der Server seinen Zwischenspeicher vom vorigen Start wieder her,
+  hält er gelegentlich die Einstiegsdatei des Browsers bei jedem Laden für
+  geändert und schickt `reloadPage` mit „HMR hash mismatch“. Deshalb ist der
+  Zwischenspeicher zwischen zwei Starts abgeschaltet
+  (`turbopackFileSystemCacheForDev: false` in `next.config.mjs`); die erste
+  Seite nach einem Start braucht dadurch einige Sekunden länger. Die Zeile
+  kann weg, sobald der Fehler dort behoben ist. Auf einem Branch ohne die
+  Zeile: Server beenden, `.next` löschen, neu starten.
+- **Seite lädt rund alle 40 s neu:** Der Browser erreicht die HMR-Verbindung
+  (`/_next/hmr`) nicht und lädt nach 12 Fehlversuchen neu.
   Next lehnt sie bei fremder Herkunft ab; erlaubt sind `localhost` und
   `127.0.0.1` (`allowedDevOrigins` in `next.config.mjs`, #144). Bei anderen
   Adressen (etwa der IP im Heimnetz) steht „Blocked cross-origin request“
@@ -36,7 +46,9 @@ Lokal starten: README, Abschnitt „Lokal entwickeln“ (Datenbank auf Port
 - Ein einzelnes Neuladen nach einer Änderung („Fast Refresh … full reload“)
   ist normal.
 - Vor einem Neustart auf Verdacht festhalten: Server-Log, Browser-Konsole
-  und Netzwerkprotokoll (Dokument erneut mit 200 = Neuladen, 30x = Umleitung).
+  und Netzwerkprotokoll (Dokument erneut mit 200 = Neuladen, 30x = Umleitung)
+  sowie die Nachrichten der Verbindung `/_next/hmr` (`reloadPage` nennt den
+  Grund; in Playwright `page.on("websocket")` und `framereceived`).
 
 ## Wie ein Bereich aufgebaut ist
 

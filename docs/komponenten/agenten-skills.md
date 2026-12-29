@@ -51,7 +51,9 @@ andere Projekte nutzen. Die übernommene Version steht in
   lint, vitest (`--maxWorkers=4`); `--nur` nur unter `tests/`. Kein E2E.
 - Ansehen: Server `tsx server.ts` mit `NODE_ENV=development` und
   `ENABLE_DEV_LOGIN=true`, bereit bei `/api/health`, Anmeldung über das Feld
-  „Dev-Login (nur lokal)“ auf `/login` mit `INITIAL_ADMIN_EMAIL`.
+  „Dev-Login (nur lokal)“ auf `/login` mit `INITIAL_ADMIN_EMAIL`. Hängt die
+  Anmeldung, weil `/login` ständig neu lädt:
+  [entwickeln.md](entwickeln.md#entwicklungsserver-lädt-neu-oder-antwortet-mit-500).
 
 ## Skills
 
