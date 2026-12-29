@@ -36,6 +36,7 @@ export const HOST_GAP_MS = 2000;
 /** Höchstens so viele Abrufe gleichzeitig (je Worker-Prozess). */
 export const MAX_PARALLEL_FETCHES = 2;
 const MESSAGE_MAX = 300;
+const TRUNCATED_NOTE = `Sehr lange Seite: Nur die ersten ${PAGE_TEXT_MAX.toLocaleString("de-DE")} Zeichen sind gespeichert und durchsuchbar.`;
 
 export type FetchRunOutcome = "fetched" | "failed" | "blocked" | "unsupported" | "skipped" | "gone" | "stale";
 
@@ -193,9 +194,9 @@ export async function runBookmarkFetch(
   const b = await prisma.bookmark.findUnique({ where: { id: bookmarkId }, select: { id: true, url: true, archivedAt: true, project: { select: { archivedAt: true } }, topic: { select: { archivedAt: true } } } });
   if (!b) return "gone";
   // Archiviertes Projekt, Topic oder archivierter Link (Hintergrundarbeit ruht) oder ausgeschaltet,
-  // während der Job wartete: nichts abrufen, Zustand zurücksetzen.
+  // während der Job wartete: nichts abrufen, Zustand zurücksetzen — samt Kürzungshinweis zum behaltenen Text.
   if (b.project.archivedAt || b.topic?.archivedAt || b.archivedAt || !(await isBookmarkFetchEnabled())) {
-    await prisma.$executeRaw`UPDATE "Bookmark" SET "fetchState" = (CASE WHEN "contentText" IS NULL THEN 'NEVER' ELSE 'FETCHED' END)::"BookmarkFetchState", "fetchError" = NULL WHERE "id" = ${bookmarkId} AND "fetchState" = 'PENDING'`;
+    await prisma.$executeRaw`UPDATE "Bookmark" SET "fetchState" = (CASE WHEN "contentText" IS NULL THEN 'NEVER' ELSE 'FETCHED' END)::"BookmarkFetchState", "fetchError" = CASE WHEN "contentText" IS NOT NULL AND "contentMeta"->>'truncated' = 'true' THEN ${TRUNCATED_NOTE} END WHERE "id" = ${bookmarkId} AND "fetchState" = 'PENDING'`;
     return "skipped";
   }
   const url = b.url;
@@ -209,7 +210,7 @@ export async function runBookmarkFetch(
     result = page.ok
       ? {
           state: "FETCHED",
-          message: page.page.truncated ? `Sehr lange Seite: Nur die ersten ${PAGE_TEXT_MAX.toLocaleString("de-DE")} Zeichen sind gespeichert und durchsuchbar.` : null,
+          message: page.page.truncated ? TRUNCATED_NOTE : null,
           finalUrl: res.finalUrl,
           contentType: res.contentType,
           title: page.page.title,

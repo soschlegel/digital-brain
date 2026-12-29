@@ -16,6 +16,9 @@
 //             sie aussortieren; ein gültiger Eintrag bleibt
 //   doku      wie ok, aber mit ganzen Sätzen statt abgeschnittenem Text — für
 //             die Bilder der Hilfe (e2e-doku/screenshots.spec.ts)
+//   cut       Antwort bricht nach zwei Dritteln am Ausgabelimit ab
+//             (finish_reason „length“ bzw. stop_reason „max_tokens“)
+//   cutempty  ebenso, aber noch ohne Text (Modell „denkt“ nur)
 //   401       Schlüssel abgelehnt
 //   429       überlastet (Retry-After: 1)
 //   500       Serverfehler
@@ -295,7 +298,7 @@ export async function startLlmFake(port = 0) {
 
     const isSuggest = /Termine, Fristen und Aufgaben/.test(system);
     const isSummary = !isSuggest && /JSON-Objekt/.test(system);
-    const text =
+    const full =
       images > 0
         ? mode === "blind"
           ? ""
@@ -313,6 +316,9 @@ export async function startLlmFake(port = 0) {
             : mode === "doku"
               ? dokuAnswer(user)
               : answerText(user);
+    const cut = mode === "cut" || mode === "cutempty";
+    const text = mode === "cutempty" ? "" : cut ? full.slice(0, Math.ceil((full.length * 2) / 3)) : full;
+    const stop = anthropic ? (cut ? "max_tokens" : "end_turn") : cut ? "length" : "stop";
     const usage = { in: Math.ceil((system.length + user.length) / 4), out: Math.ceil(text.length / 4) };
 
     if (!body.stream) {
@@ -320,8 +326,8 @@ export async function startLlmFake(port = 0) {
       res.end(
         JSON.stringify(
           anthropic
-            ? { id: "msg_fake", type: "message", role: "assistant", content: [{ type: "text", text }], stop_reason: "end_turn", usage: { input_tokens: usage.in, output_tokens: usage.out } }
-            : { id: "chatcmpl-fake", choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: "stop" }], usage: { prompt_tokens: usage.in, completion_tokens: usage.out } },
+            ? { id: "msg_fake", type: "message", role: "assistant", content: [{ type: "text", text }], stop_reason: stop, usage: { input_tokens: usage.in, output_tokens: usage.out } }
+            : { id: "chatcmpl-fake", choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: stop }], usage: { prompt_tokens: usage.in, completion_tokens: usage.out } },
         ),
       );
       return;
@@ -339,14 +345,14 @@ export async function startLlmFake(port = 0) {
         await sleep(40);
       }
       send("content_block_stop", { type: "content_block_stop", index: 0 });
-      send("message_delta", { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: usage.out } });
+      send("message_delta", { type: "message_delta", delta: { stop_reason: stop }, usage: { output_tokens: usage.out } });
       send("message_stop", { type: "message_stop" });
     } else {
       for (const p of pieces) {
         send(null, { choices: [{ index: 0, delta: { content: p }, finish_reason: null }] });
         await sleep(40);
       }
-      send(null, { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] });
+      send(null, { choices: [{ index: 0, delta: {}, finish_reason: stop }] });
       send(null, { choices: [], usage: { prompt_tokens: usage.in, completion_tokens: usage.out } });
       send(null, "[DONE]");
     }
@@ -368,5 +374,5 @@ export async function startLlmFake(port = 0) {
 // Allein gestartet (node scripts/llm-fake.mjs [port]) — zum Ausprobieren von Hand.
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/").split("/").pop() ?? "")) {
   const s = await startLlmFake(Number(process.argv[2] ?? 0));
-  console.log(`LLM-Schein-Server: ${s.url}/ok/v1 (Modi: ok, slow, nonsense, 401, 429, 500)`);
+  console.log(`LLM-Schein-Server: ${s.url}/ok/v1 (Modi: ok, slow, nonsense, cut, cutempty, 401, 429, 500)`);
 }

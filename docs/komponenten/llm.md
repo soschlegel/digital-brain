@@ -296,6 +296,15 @@ höchstens 5 MB) direkt. Grenzen: `LLM_VISION_MAX_PAGES` (10), 5 MB je Bild,
 (`cleanVisionText`: Denkblöcke, Steuerzeichen raus, 20 000 Zeichen je Seite;
 ist eine Seite länger, meldet das Ergebnis „Sehr viel Text auf Seite n: Nur die
 ersten 20.000 Zeichen sind übernommen.“).
+**Ausgabelimit des Modells** (Issue #180): Endet eine Antwort an der Grenze
+„Antwort (Token)“ (`stoppedAtLimit` in `client.ts`: OpenAI-kompatibel
+`finish_reason: "length"`, bei Ollama das durchgereichte `done_reason`;
+Anthropic `stop_reason: "max_tokens"`), bleibt der Text, und das Ergebnis meldet
+„Auf Seite n hat die KI vorzeitig aufgehört; der Text ist vermutlich
+unvollständig.“ Kam noch gar kein Text (Modell „denkt“ nur; ein offener
+`<think>`-Block zählt nicht als Text), gilt die Seite als nicht gelesen. Meldet
+ein Dienst keinen Grund, gibt es keinen Hinweis. Kurzfassungen und Vorschläge
+werten den Grund nicht aus: Abgeschnittenes JSON verwerfen sie ohnehin.
 Ergebnis in `FileOcr` mit `engine: LLM` (Seiten, die das Modell nicht las,
 behalten den Text von Tesseract), danach **genau eine** Neuindizierung.
 **Seitengrenze** (Issue #173): wie bei der Texterkennung merkt der Auftrag die
@@ -386,7 +395,7 @@ mit eingeschalteten Endpunkten, getrennt nach „im eigenen Netz“ und
 - `tests/llm/client.test.ts`: beide Schnittstellen gegen den Schein-Server
   mit und ohne Streaming, Kopfzeilen, keine Sampling-Parameter und
   Werkzeuge, 401/429/500, nicht erreichbar, Zeitlimit, Abbruch,
-  Verbindungstest.
+  Ausgabelimit, Verbindungstest.
 - `tests/db/llm.db.test.ts`: Rechte (Admin/Manager/Editor/Viewer/API-Key),
   Verschlüsselung und Nicht-Preisgabe des Schlüssels, Vererbung, Löschen
   ohne Rückfall, **Datenschutz-Zusage** (Zusammenfassung und gemischte
@@ -403,7 +412,8 @@ mit eingeschalteten Endpunkten, getrennt nach „im eigenen Netz“ und
   Rechte (Leser, Bearbeiter, archiviert), Übernahme in Notiz bzw. „Aufgaben“,
   Bestandslauf, böswillig/Unsinn, Nachlauf, Bildmodell (Foto bei
   ausgeschalteter Texterkennung, PDF nach leerer Texterkennung, einmal je
-  Inhalt, genau eine Neuindizierung), Verbrauch je Funktion.
+  Inhalt, genau eine Neuindizierung, Abbruch am Ausgabelimit), Verbrauch je
+  Funktion.
 - `e2e/llm-stufe2.spec.ts`: Ort einschalten, Notiz mit Frist → KI-Vorschlag
   mit Beleg → Aufgabe übernehmen; Verbrauch je Funktion in der Verwaltung.
 - `e2e/llm.spec.ts` (`@pflicht`): anlegen und testen, Datenschutz, zuweisen
@@ -412,7 +422,7 @@ mit eingeschalteten Endpunkten, getrennt nach „im eigenen Netz“ und
   ausgeschlossenem Treffer, nicht erreichbar → Meldung, ausgeschaltet,
   Nicht-Admin, mobil.
 - Schein-Server: `scripts/llm-fake.mjs` (Modi `ok`, `doku`, `slow`, `nonsense`,
-  `evil`, `blind`, `401`, `429`, `500`; Vorschläge als JSON, Bildtext bei
+  `evil`, `blind`, `cut`, `cutempty`, `401`, `429`, `500`; Vorschläge als JSON, Bildtext bei
   Bildern; Protokoll unter `/__log` mit Zahl der Bilder).
 
 **Nicht geprüft:** gegen echtes Ollama, LM Studio oder die Anthropic-API

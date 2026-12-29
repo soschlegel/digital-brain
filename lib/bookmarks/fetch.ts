@@ -52,7 +52,11 @@ export function fetchDedupeKey(bookmarkId: string): string {
  */
 export async function requestBookmarkFetch(bookmarkId: string, opts: { runAt?: Date } = {}): Promise<void> {
   // Rohes SQL: `updatedAt` bleibt unverändert (Prisma setzte es sonst neu).
-  await prisma.$executeRaw`UPDATE "Bookmark" SET "fetchState" = 'PENDING', "fetchError" = NULL WHERE "id" = ${bookmarkId}`;
+  // Ein Hinweis bei FETCHED heißt „Text gekürzt“: am gespeicherten Text merken, damit ihn
+  // ein übersprungener Abruf zurückgeben kann (Issue #180; ./fetch-run.ts).
+  await prisma.$executeRaw`UPDATE "Bookmark" SET
+    "contentMeta" = CASE WHEN "fetchState" = 'FETCHED' AND "fetchError" IS NOT NULL THEN COALESCE("contentMeta", '{}'::jsonb) || '{"truncated": true}'::jsonb ELSE "contentMeta" END,
+    "fetchState" = 'PENDING', "fetchError" = NULL WHERE "id" = ${bookmarkId}`;
   const job = await enqueue("bookmark.fetch", { bookmarkId }, { dedupeKey: fetchDedupeKey(bookmarkId), maxAttempts: FETCH_JOB_ATTEMPTS, runAt: opts.runAt });
   if (job.deduplicated && !opts.runAt) {
     // Wartet ein Wiederholungsversuch (Backoff), soll er jetzt laufen.

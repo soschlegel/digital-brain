@@ -34,16 +34,15 @@ import type { FileOcr, FileVision, OcrEngine } from "@/lib/generated/prisma/clie
 import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { fileKind, imageContentType } from "@/lib/content/mime";
-import { pagesWithoutText } from "@/lib/content/sources";
 import { blobExists, blobPath } from "@/lib/content/storage";
 import { dataPath } from "@/lib/data-dir";
 import { positiveIntFromEnv } from "@/lib/env-number";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { enqueue, wakeIfDue } from "@/lib/jobs/queue";
-import { joinNotes, limitNote, shortenedNote, unreadableNote, type PageFailure } from "@/lib/ocr/notes";
+import { CUT_OFF_EMPTY, cutOffNote, joinNotes, limitNote, shortenedNote, unreadableNote, type PageFailure } from "@/lib/ocr/notes";
 import { knownPageCount, type OcrPage } from "@/lib/ocr/pages";
 import { DAMAGED_PAGE, rasterizePage } from "@/lib/ocr/raster";
-import { cleanOcrText, ocrCandidate } from "@/lib/ocr/run";
+import { cleanOcrText, ocrCandidate, textlessPages } from "@/lib/ocr/run";
 import { ocrStatus } from "@/lib/ocr/settings";
 import { prisma } from "@/lib/prisma";
 import { requestIndex } from "@/lib/rag/indexing";
@@ -95,9 +94,14 @@ export function visionPdftoppmArgs(opts: { input: string; page: number; outBase:
   return ["-f", p, "-l", p, "-scale-to", String(VISION_SCALE_TO), "-gray", "-png", "-singlefile", assertDataPath(opts.input), assertDataPath(opts.outBase)];
 }
 
-/** Ausgabe des Modells → Text einer Seite (oder leer); `shortened`: länger als erlaubt, Rest verworfen. */
-export function cleanVisionText(raw: string): { text: string; shortened: boolean } {
-  const t = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^```[a-z]*\n?|\n?```$/g, "");
+/**
+ * Ausgabe des Modells → Text einer Seite (oder leer); `shortened`: länger als
+ * erlaubt, Rest verworfen. `cutOff`: Das Modell brach ab — ein Denkblock ohne
+ * Ende ist dann kein Seitentext.
+ */
+export function cleanVisionText(raw: string, cutOff = false): { text: string; shortened: boolean } {
+  const closed = raw.replace(/<think>[\s\S]*?<\/think>/gi, "");
+  const t = (cutOff ? closed.replace(/<think>[\s\S]*$/i, "") : closed).trim().replace(/^```[a-z]*\n?|\n?```$/g, "");
   const text = cleanOcrText(t);
   return { text: text.slice(0, VISION_PAGE_MAX_CHARS), shortened: text.length > VISION_PAGE_MAX_CHARS };
 }
@@ -222,16 +226,6 @@ function pagesToRead(isPdf: boolean, payloadPages: number[] | undefined, max: nu
   return [...new Set(list.filter((p) => Number.isInteger(p) && p >= 1))].sort((a, b) => a - b).slice(0, max);
 }
 
-/** Seiten ohne Textebene; null, wenn der Auszug scheitert (dann wie bisher von vorn). */
-async function textlessPages(f: { name: string; mimeType: string; size: number; sha256: string }, signal?: AbortSignal): Promise<number[] | null> {
-  try {
-    return await pagesWithoutText(f, { signal });
-  } catch (err) {
-    if (signal?.aborted) throw err;
-    return null;
-  }
-}
-
 async function saveVision(fileId: string, sha256: string, data: { state: "DONE" | "FAILED"; endpointId: string; endpointName: string; model: string; pageCount: number; pagesDone: number; message: string | null }) {
   const row = { sha256, ...data, attemptAt: new Date() };
   await prisma.fileVision.upsert({ where: { fileId }, create: { fileId, ...row }, update: row });
@@ -286,6 +280,7 @@ export async function runVisionJob(
   let pastEnd = false;
   const failures: PageFailure[] = [];
   const shortened: number[] = [];
+  const cutOff: number[] = [];
   try {
     for (const page of wanted) {
       if (Date.now() > deadline) {
@@ -337,17 +332,20 @@ export async function runVisionJob(
         failures.push({ page, reason: sent.message.slice(0, 200) });
         continue;
       }
-      const { text, shortened: cut } = cleanVisionText(sent.text);
+      const { text, shortened: cut } = cleanVisionText(sent.text, sent.cutOff);
       if (cut) shortened.push(page);
       if (text) found.push({ page, text });
       else if (damaged) failures.push({ page, reason: DAMAGED_PAGE });
+      else if (sent.cutOff) failures.push({ page, reason: CUT_OFF_EMPTY });
+      // Ist der Text schon an unserer Grenze gekürzt, sagt das der andere Hinweis.
+      if (text && sent.cutOff && !cut) cutOff.push(page);
       opts.log?.(`Seite ${page}: gelesen (${done}/${wanted.length})`);
     }
   } finally {
     await rm(work, { recursive: true, force: true }).catch(() => undefined);
   }
 
-  const problem = joinNotes(unreadableNote(failures), shortenedNote(shortened, VISION_PAGE_MAX_CHARS, isPdf), timedOut);
+  const problem = joinNotes(unreadableNote(failures), shortenedNote(shortened, VISION_PAGE_MAX_CHARS, isPdf), cutOffNote(cutOff, isPdf), timedOut);
   const limit = timedOut ? null : limitNote({ read: wanted.length, total, more: !pastEnd, withoutText: hasList, ai: true });
   const note = joinNotes(problem, limit);
   await saveVision(f.id, f.sha256, { state: found.length || done ? "DONE" : "FAILED", ...info, pageCount: wanted.length, pagesDone: done, message: found.length || problem ? note : joinNotes("Das Bildmodell hat keinen Text erkannt.", limit) });

@@ -20,9 +20,13 @@ import { randomUUID } from "node:crypto";
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 
+import { requireContentRole, type Actor } from "@/lib/access";
+import { audit } from "@/lib/audit";
 import { fileKind, imageContentType } from "@/lib/content/mime";
+import { pagesWithoutText } from "@/lib/content/sources";
 import { blobExists, blobPath } from "@/lib/content/storage";
 import { dataPath } from "@/lib/data-dir";
+import { NotFoundError, ValidationError } from "@/lib/errors";
 import { enqueue } from "@/lib/jobs/queue";
 import { prisma } from "@/lib/prisma";
 import { requestIndex } from "@/lib/rag/indexing";
@@ -33,6 +37,9 @@ import { joinNotes, limitNote, unreadableNote, type PageFailure } from "./notes"
 import { knownPageCount, type OcrPage } from "./pages";
 import { DAMAGED_PAGE, rasterizePage } from "./raster";
 import { isOcrEnabled, ocrStatus } from "./settings";
+import { tiffPageCount } from "./tiff";
+
+export type OcrPayload = { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number; force?: boolean };
 
 declare module "@/lib/jobs/types" {
   interface JobPayloads {
@@ -40,8 +47,10 @@ declare module "@/lib/jobs/types" {
      * Texterkennung einer Datei (lib/ocr/run.ts). `pages`: Seiten ohne Textebene
      * (PDF, ab 1), höchstens bis zur Seitengrenze; `pagesTotal`: wie viele es
      * vor dem Kürzen waren (nur, wenn gekürzt wurde; fehlt in alten Aufträgen).
+     * `force`: „Erneut lesen“ — auch, wenn für den Inhalt schon ein Fehlschlag
+     * gespeichert ist (ein Ergebnis mit Text bleibt).
      */
-    "ocr.run": { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number };
+    "ocr.run": OcrPayload;
   }
 }
 
@@ -84,9 +93,14 @@ export function pdftoppmArgs(opts: { input: string; page: number; outBase: strin
   return ["-f", p, "-l", p, "-r", String(opts.dpi ?? OCR_DPI), "-gray", "-png", "-singlefile", assertDataPath(opts.input), assertDataPath(opts.outBase)];
 }
 
-/** tesseract: Text auf die Standardausgabe, Deutsch und Englisch, automatische Seitenaufteilung. */
-export function tesseractArgs(input: string): string[] {
-  return [assertDataPath(input), "stdout", "-l", OCR_LANGUAGES, "--psm", "3"];
+/**
+ * tesseract: Text auf die Standardausgabe, Deutsch und Englisch, automatische
+ * Seitenaufteilung. `tiffPage`: nur diese Seite (ab 1) eines mehrseitigen TIFF;
+ * ohne Angabe liest tesseract alle.
+ */
+export function tesseractArgs(input: string, tiffPage?: number): string[] {
+  if (tiffPage !== undefined && (!Number.isInteger(tiffPage) || tiffPage < 1 || tiffPage > 100_000)) throw new Error("Ungültige Seite.");
+  return [assertDataPath(input), "stdout", "-l", OCR_LANGUAGES, "--psm", "3", ...(tiffPage === undefined ? [] : ["-c", `tessedit_page_number=${tiffPage - 1}`])];
 }
 
 /** Erkannter Text: Steuerzeichen raus, Leerzeilen zusammen. Kaum Buchstaben (Foto ohne Schrift) = leer. */
@@ -120,6 +134,44 @@ export async function requestOcr(fileId: string, opts: { pages?: number[]; runAt
   return !job.deduplicated;
 }
 
+/** Warum die Texterkennung diese Datei gerade nicht lesen kann (Format, ausgeschaltet, Programm fehlt) — null, wenn sie es kann. */
+async function ocrBlocker(f: { name: string; mimeType: string; size: number }): Promise<string | null> {
+  if (!ocrCandidate(f)) return ocrImageProblem(f) ?? "Diese Datei ist kein Scan und kein Foto.";
+  const status = await ocrStatus();
+  if (status.reason) return status.reason;
+  return fileKind(f.name, f.mimeType) === "pdf" && !status.pdftoppm ? "pdftoppm ist auf diesem Server nicht verfügbar (PDFTOPPM_BIN)." : null;
+}
+
+/** Wartet oder läuft für die Datei schon eine Texterkennung oder das Bildmodell? */
+async function isBeingRead(fileId: string): Promise<boolean> {
+  return (await prisma.job.count({ where: { type: { in: ["ocr.run", "llm.vision"] }, status: { in: ["PENDING", "RUNNING"] }, payload: { path: ["fileId"], equals: fileId } } })) > 0;
+}
+
+/** Kann „Erneut lesen“ an dieser Datei angeboten werden? (ohne Rechteprüfung und ohne Blick auf laufende Aufträge — beides macht der Aufrufer) */
+export async function ocrRetryAvailable(f: { name: string; mimeType: string; size: number; sha256: string }, ocr: { sha256: string; state: string } | null): Promise<boolean> {
+  return ocr?.sha256 === f.sha256 && ocr.state === "FAILED" && (await ocrBlocker(f)) === null;
+}
+
+/**
+ * „Erneut lesen“ (EDITOR, nicht im Archiv): stellt die Texterkennung einer
+ * Datei neu ein, für deren Inhalt ein Fehlschlag gespeichert ist (Issue #180).
+ * Der Fehlschlag bleibt stehen, bis der neue Lauf ihn ersetzt. Liefert false,
+ * wenn die Datei schon gelesen wird.
+ */
+export async function retryOcr(actor: Actor, fileId: string): Promise<boolean> {
+  const f = await prisma.fileEntry.findUnique({ where: { id: fileId }, select: { id: true, name: true, mimeType: true, size: true, sha256: true, projectId: true, topicId: true, ocr: { select: { sha256: true, state: true } } } });
+  if (!f) throw new NotFoundError("Datei nicht gefunden.");
+  await requireContentRole(actor, { projectId: f.projectId, topicId: f.topicId }, "EDITOR", { changes: true });
+  if (await isBeingRead(f.id)) return false;
+  if (f.ocr?.sha256 !== f.sha256 || f.ocr.state !== "FAILED") throw new ValidationError("Bei dieser Datei ist keine fehlgeschlagene Texterkennung gespeichert.");
+  const blocker = await ocrBlocker(f);
+  if (blocker) throw new ValidationError(blocker);
+  const job = await enqueue("ocr.run", { fileId: f.id, sha256: f.sha256, force: true }, { dedupeKey: ocrDedupeKey(f.id), maxAttempts: 2 });
+  if (job.deduplicated) return false;
+  await audit({ actor, action: "ocr.request", entityType: "FileEntry", entityId: f.id, projectId: f.projectId, topicId: f.topicId });
+  return true;
+}
+
 // ---------------------------------------------------------------------------
 // Lauf
 // ---------------------------------------------------------------------------
@@ -128,19 +180,38 @@ export type OcrOutcome = "done" | "partial" | "empty" | "failed" | "gone" | "unc
 
 export type OcrRunOptions = { signal?: AbortSignal; log?: (m: string) => void; env?: Record<string, string | undefined> };
 
-/** Zu lesende Seiten: aus der Indexierung (Seiten ohne Textebene); ohne Liste von vorn bis zur Grenze. */
-function pagesToRead(kindPdf: boolean, payloadPages: number[] | undefined, max: number): number[] {
-  if (!kindPdf) return [1];
+/** Zu lesende Seiten: aus der Indexierung (Seiten ohne Textebene); ohne Liste von vorn bis zur Grenze. Einzelne Bilder haben nur eine. */
+function pagesToRead(paged: boolean, payloadPages: number[] | undefined, max: number): number[] {
+  if (!paged) return [1];
   const list = payloadPages?.length ? payloadPages : Array.from({ length: max }, (_, i) => i + 1);
   return [...new Set(list.filter((p) => Number.isInteger(p) && p >= 1))].sort((a, b) => a - b).slice(0, max);
 }
 
-export async function runOcrJob(payload: { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number }, opts: OcrRunOptions = {}): Promise<OcrOutcome> {
+/** Seiten ohne Textebene, für Aufträge ohne Seitenliste (auf Wunsch gestartet); null, wenn der Auszug scheitert (dann von vorn). */
+export async function textlessPages(f: { name: string; mimeType: string; size: number; sha256: string }, signal?: AbortSignal): Promise<number[] | null> {
+  try {
+    return await pagesWithoutText(f, { signal });
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    return null;
+  }
+}
+
+/**
+ * Meldet tesseract beim Lesen einer einzelnen TIFF-Seite nicht „Page n“, konnte
+ * es sie nicht öffnen: Es endet dann trotzdem mit Exit 0 und ohne Text (in der
+ * Fassung im Image nachgestellt). Die erste Seite meldet es nie.
+ */
+function tiffPageMissing(stderr: string, page: number): boolean {
+  return page > 1 && !new RegExp(`^Page ${page}\\s*$`, "m").test(stderr);
+}
+
+export async function runOcrJob(payload: OcrPayload, opts: OcrRunOptions = {}): Promise<OcrOutcome> {
   const env = { ...(opts.env ?? process.env), OMP_THREAD_LIMIT: "1" };
-  const f = await prisma.fileEntry.findUnique({ where: { id: payload.fileId }, include: { ocr: { select: { sha256: true } }, project: { select: { archivedAt: true } }, topic: { select: { archivedAt: true } } } });
+  const f = await prisma.fileEntry.findUnique({ where: { id: payload.fileId }, include: { ocr: { select: { sha256: true, state: true } }, project: { select: { archivedAt: true } }, topic: { select: { archivedAt: true } } } });
   if (!f || f.project.archivedAt || f.topic?.archivedAt) return "gone";
   // Inhalt inzwischen ersetzt: die neue Version bringt ihren eigenen Auftrag mit.
-  if (f.sha256 !== payload.sha256 || f.ocr?.sha256 === f.sha256) return "unchanged";
+  if (f.sha256 !== payload.sha256 || (f.ocr?.sha256 === f.sha256 && !(payload.force && f.ocr.state === "FAILED"))) return "unchanged";
   if (!(await isOcrEnabled())) return "disabled";
   if (!(await blobExists(f.sha256))) return "gone";
   const isPdf = fileKind(f.name, f.mimeType) === "pdf";
@@ -148,14 +219,19 @@ export async function runOcrJob(payload: { fileId: string; sha256: string; pages
   if (!status.tesseract || (isPdf && !status.pdftoppm)) return "unavailable";
 
   const max = ocrMaxPages(env);
-  // Mit Seitenliste zählen alle Seiten ohne Text, auch die hinter der Grenze; ohne Liste alle Seiten des PDFs, falls bekannt.
-  const hasList = Boolean(payload.pages?.length);
-  const known = isPdf && !hasList ? await knownPageCount(f.id) : null;
-  // Bekannte Seitenzahl: nicht über das Ende hinaus raten.
-  const wanted = pagesToRead(isPdf, payload.pages, known === null ? max : Math.min(max, known));
-  const total = !isPdf ? 1 : hasList ? Math.max(wanted.length, payload.pagesTotal ?? payload.pages!.length) : known;
   const started = Date.now();
   const deadline = started + ocrTimeoutMs(env);
+  // Mehrseitiges TIFF: Seite für Seite wie ein PDF, damit Seitengrenze und Zeitlimit je Seite gelten (Issue #180).
+  const tiffPages = isPdf ? null : await tiffPageCount(blobPath(f.sha256));
+  const multiTiff = tiffPages !== null && tiffPages > 1;
+  // „Erneut lesen“ bringt keine Seitenliste mit; Seiten mit eigener Textebene zu lesen, wäre vergeblich.
+  const pages = payload.pages?.length ? payload.pages : payload.force && isPdf ? ((await textlessPages(f, opts.signal)) ?? undefined) : undefined;
+  // Mit Seitenliste zählen alle Seiten ohne Text, auch die hinter der Grenze; ohne Liste alle Seiten des PDFs, falls bekannt.
+  const hasList = Boolean(pages?.length);
+  const known = multiTiff ? tiffPages : isPdf && !hasList ? await knownPageCount(f.id) : null;
+  // Bekannte Seitenzahl: nicht über das Ende hinaus raten.
+  const wanted = pagesToRead(isPdf || multiTiff, pages, known === null ? max : Math.min(max, known));
+  const total = !isPdf && !multiTiff ? 1 : hasList ? Math.max(wanted.length, payload.pagesTotal ?? pages!.length) : known;
   const root = dataPath("texterkennung");
   const work = path.join(root, `${f.id}-${randomUUID()}`);
   await mkdir(work, { recursive: true });
@@ -196,15 +272,15 @@ export async function runOcrJob(payload: { fileId: string; sha256: string; pages
         damaged = res.damaged;
       }
       try {
-        const res = await runTool(ocrBin("tesseract", env), tesseractArgs(image), { timeoutMs, signal: opts.signal, env, maxStdout: 2 * 1024 * 1024 });
+        const res = await runTool(ocrBin("tesseract", env), tesseractArgs(image, multiTiff ? page : undefined), { timeoutMs, signal: opts.signal, env, maxStdout: 2 * 1024 * 1024 });
         const text = cleanOcrText(res.stdout);
         if (text) found.push({ page, text });
-        else if (damaged) {
+        else if (damaged || (multiTiff && tiffPageMissing(res.stderr, page))) {
           failures.push({ page, reason: DAMAGED_PAGE });
           continue;
         }
-        // Ein TIFF kann mehrere Seiten haben: tesseract liest alle und trennt sie mit Seitenvorschub.
-        if (!isPdf) done += res.stdout.match(/\f/g)?.length ?? 0;
+        // Mehrere Seiten, die `tiffPageCount` nicht sah: tesseract liest alle und trennt sie mit Seitenvorschub.
+        if (!isPdf && !multiTiff) done += res.stdout.match(/\f/g)?.length ?? 0;
       } catch (err) {
         if (err instanceof ToolError && (err.kind === "aborted" || err.kind === "missing")) throw err;
         failures.push({ page, reason: err instanceof Error ? err.message.slice(0, 200) : "Fehler" });

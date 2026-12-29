@@ -8,9 +8,10 @@
  *
  * Wo am Ort eingeschaltet, ergänzen KI-Vorschläge (lib/llm/suggest.ts) die
  * Termine und schlagen Aufgaben vor; Scans und Fotos lassen sich mit dem
- * Bildmodell lesen (lib/llm/vision.ts, „Mit KI lesen“).
+ * Bildmodell lesen (lib/llm/vision.ts, „Mit KI lesen“). Eine fehlgeschlagene
+ * Texterkennung startet „Erneut lesen“ neu (lib/ocr/run.ts).
  */
-import { readWithAiAction } from "@/app/(app)/projekte/llm-actions";
+import { readWithAiAction, retryOcrAction } from "@/app/(app)/projekte/llm-actions";
 import { ActionForm } from "@/components/action-form";
 import { AiDateRow, AiFootnote, AiTaskRow } from "@/components/llm/ai-suggestions";
 import { CalendarDialog } from "@/components/calendar/calendar-dialog";
@@ -141,6 +142,11 @@ export async function SourceInsightPanel({ actor, sourceType, sourceId }: { acto
         <p className="text-sm text-muted" data-testid="insight-ocr" data-state={v.vision?.pending ? "PENDING" : (v.ocr?.state ?? "NONE")} data-engine={v.ocr?.engine ?? "NONE"}>
           {ocr} <HelpLink to={v.ocr?.engine === "LLM" ? "kiBilder" : "texterkennung"} compact label="Wie funktioniert die Texterkennung?" />
         </p>
+      )}
+      {v.ocrRetry && (
+        <ActionForm action={retryOcrAction.bind(null, sourceId)} submitLabel="Erneut lesen" submitClassName="btn self-start" resetOnSuccess={false}>
+          <p className="text-xs text-muted">Die Texterkennung auf dem Server versucht es mit derselben Datei noch einmal, ohne KI.</p>
+        </ActionForm>
       )}
       {canReadWithAi && (
         <ActionForm action={readWithAiAction.bind(null, sourceId)} submitLabel={v.ocr?.engine === "LLM" ? "Erneut mit KI lesen" : "Mit KI lesen"} submitClassName="btn self-start" resetOnSuccess={false}>

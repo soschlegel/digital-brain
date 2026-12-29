@@ -27,7 +27,7 @@ import { markEndpointOk, usageByEndpoint } from "@/lib/llm/availability";
 import { createEndpoint, type EndpointInput } from "@/lib/llm/endpoints";
 import { setPlaceLlm } from "@/lib/llm/placement";
 import { dismissAiTask, getAiSuggestions, requestSuggestAfterIndex, runSuggestBackfill, runSuggestJob, takeAiTask } from "@/lib/llm/suggest";
-import { readFileWithAi, requestVisionIfNeeded, runVisionJob } from "@/lib/llm/vision";
+import { cleanVisionText, readFileWithAi, requestVisionIfNeeded, runVisionJob } from "@/lib/llm/vision";
 import { runOcrJob } from "@/lib/ocr/run";
 import { OCR_ENABLED_KEY, resetOcrAvailability } from "@/lib/ocr/settings";
 import { prisma } from "@/lib/prisma";
@@ -473,6 +473,28 @@ describe.skipIf(!hasTestDb)("KI Stufe 2 mit Datenbank", () => {
       const pages = (await prisma.fileOcr.findUniqueOrThrow({ where: { fileId: file.id } })).pages as Array<{ page: number; text: string }>;
       expect(pages.map((p) => [p.page, p.text.length > 19_000])).toEqual([[1, true], [3, false]]);
       expect(await line()).toContain("Seite 2 ließ sich nicht lesen: Umwandeln in ein Bild fehlgeschlagen. Sehr viel Text auf Seite 1: Nur die ersten 20.000 Zeichen sind übernommen.");
+    });
+
+    it("das Bildmodell bricht an seinem Ausgabelimit ab: Text bleibt, mit Hinweis; ohne Text gilt die Seite als nicht gelesen (Issue #180)", async () => {
+      const { actor, file, line } = await scan("cut", 2);
+      await take("ocr.run");
+      await readFileWithAi(actor, file.id);
+      expect(await runVisionJob(await take("llm.vision"))).toBe("partial");
+      expect(await line()).toContain("(Bildmodell EP cut");
+      expect(await line()).toContain("2 Seiten) — Auf 2 Seiten (Seiten 1, 2) hat die KI vorzeitig aufgehört; der Text ist vermutlich unvollständig. Kann Lesefehler enthalten.");
+
+      const none = await scan("cutempty", 1);
+      await take("ocr.run");
+      await readFileWithAi(none.actor, none.file.id);
+      expect(await runVisionJob(await take("llm.vision"))).toBe("empty");
+      expect(await none.line()).toContain("Bildmodell: Seite 1 ließ sich nicht lesen: Die KI hat aufgehört, bevor Text kam.");
+    });
+
+    it("abgebrochener Denkblock ist kein Seitentext, ein vollständiger Text mit „<think>“ schon", () => {
+      const thinking = "Erst einmal überlege ich, was auf der Seite steht.";
+      expect(cleanVisionText(`<think>${thinking}`, true).text).toBe("");
+      expect(cleanVisionText(`<think>${thinking}</think>\nHier steht der eigentliche Seitentext.`, true).text).toBe("Hier steht der eigentliche Seitentext.");
+      expect(cleanVisionText(`Das Zeichen <think> steht so im Handbuch gedruckt.`).text).toContain("im Handbuch");
     });
 
     it("TIFF: „Mit KI lesen“ gibt es nicht, das Bildmodell nimmt das Format nicht an (Issue #176)", async () => {

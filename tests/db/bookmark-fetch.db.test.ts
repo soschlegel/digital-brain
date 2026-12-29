@@ -17,6 +17,7 @@ import { BACKFILL_SPACING_MS, fetchDedupeKey, refetchBookmark, runBookmarkFetchB
 import { PageFetchError } from "@/lib/bookmarks/fetch-http";
 import { runBookmarkFetch } from "@/lib/bookmarks/fetch-run";
 import { BOOKMARK_FETCH_ENABLED_KEY, isBookmarkFetchEnabled } from "@/lib/bookmarks/fetch-settings";
+import { setEntryArchived } from "@/lib/content/archive";
 import { createBookmark, getBookmark, updateBookmark } from "@/lib/bookmarks/service";
 import { AccessDeniedError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -210,6 +211,45 @@ describe.skipIf(!hasTestDb)("Abruf der Zielseiten mit Datenbank", () => {
     words = 100;
     expect(await run(b.id)).toBe("fetched");
     expect((await getBookmark(actor, b.id)).fetchError).toBeNull();
+  });
+
+  it("übersprungener neuer Abruf behält den Kürzungshinweis des gespeicherten Texts (Issue #180)", async () => {
+    let status = 200;
+    let words = 30_000;
+    routes.set("/lang2", (_q, s) => {
+      s.statusCode = status;
+      s.setHeader("Content-Type", "text/plain; charset=utf-8");
+      s.end("wort ".repeat(words));
+    });
+    await enable(true);
+    const { user: owner, actor } = await makeUser();
+    const project = await makeProject(owner.id);
+    const b = await createBookmark(actor, { projectId: project.id, url: `${origin}/lang2` });
+    expect(await run(b.id)).toBe("fetched");
+    const note = "Sehr lange Seite: Nur die ersten 100.000 Zeichen sind gespeichert und durchsuchbar.";
+    const state = () => prisma.bookmark.findUniqueOrThrow({ where: { id: b.id }, select: { fetchState: true, fetchError: true } });
+
+    // Archiviert, während der Abruf wartet — auch nach einem gescheiterten Versuch und zweimaligem Klick.
+    await refetchBookmark(actor, b.id);
+    await refetchBookmark(actor, b.id);
+    expect(await state()).toEqual({ fetchState: "PENDING", fetchError: null });
+    status = 503;
+    await expect(run(b.id, 1, 3)).rejects.toBeInstanceOf(PageFetchError);
+    await setEntryArchived(actor, "link", b.id, true);
+    expect(await run(b.id, 2, 3)).toBe("skipped");
+    expect(await state()).toEqual({ fetchState: "FETCHED", fetchError: note });
+
+    // Wieder aktiv und inzwischen kurz: Der Hinweis verschwindet, auch bei einem weiteren übersprungenen Abruf.
+    await setEntryArchived(actor, "link", b.id, false);
+    status = 200;
+    words = 100;
+    await refetchBookmark(actor, b.id);
+    expect(await run(b.id)).toBe("fetched");
+    await refetchBookmark(actor, b.id);
+    await enable(false);
+    expect(await run(b.id)).toBe("skipped");
+    expect(await state()).toEqual({ fetchState: "FETCHED", fetchError: null });
+    await prisma.job.deleteMany({ where: { dedupeKey: fetchDedupeKey(b.id) } });
   });
 
   it("blockiert (intern), nicht unterstützt (Typ) und alter Seitentext wird verworfen", async () => {

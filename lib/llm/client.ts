@@ -60,6 +60,17 @@ export type LlmTestResult = { ok: boolean; message: string; models: string[] | n
 
 export type LlmClientDeps = { fetch?: typeof fetch };
 
+/**
+ * Hörte das Modell an einer Längengrenze auf, statt fertig zu werden?
+ * OpenAI-kompatibel meldet `finish_reason: "length"` (Ollama reicht sein
+ * `done_reason` unverändert durch, auch bei vollem Kontext), Anthropic
+ * `stop_reason: "max_tokens"` bzw. `"model_context_window_exceeded"`.
+ * Ohne Angabe (null) gilt die Antwort als vollständig.
+ */
+export function stoppedAtLimit(stopReason: string | null): boolean {
+  return stopReason === "length" || stopReason === "max_tokens" || stopReason === "model_context_window_exceeded";
+}
+
 /** Grobe Schätzung, wenn der Dienst keine Token-Zahlen liefert. */
 export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);

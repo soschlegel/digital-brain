@@ -205,11 +205,26 @@ sie sind nicht vorgesehen.
     Detailseite nicht mehr an.
 - **TIFF** (Issue #176) ist für die App ein Bild (`fileKind`), das Browser nicht
   anzeigen: `previewKind` meldet „other“, also keine Vorschau, kein Einbetten
-  in Notizen (Link statt Bild) und nur als Download ausgeliefert. Mehrseitige
-  TIFF liest Tesseract in einem Aufruf ganz; `OCR_MAX_PAGES` gilt dort nicht,
-  das Zeitlimit von 180 s gilt für die ganze Datei. Das Bildmodell nimmt TIFF
+  in Notizen (Link statt Bild) und nur als Download ausgeliefert. **Mehrseitige
+  TIFF** liest der Lauf Seite für Seite wie ein PDF (Issue #180):
+  `tiffPageCount` (`lib/ocr/tiff.ts`) zählt vorab die Verzeichnisse der Datei,
+  ohne Bilddaten zu lesen, Tesseract bekommt je Aufruf eine Seite
+  (`-c tessedit_page_number`). Damit gelten `OCR_MAX_PAGES` („Nur n von m Seiten
+  wurden gelesen.“), 180 s je Seite und das Zeitlimit je Datei; eine unlesbare
+  Seite kostet nur sich selbst. Eine Seite, die Tesseract nicht öffnen kann,
+  endet mit Exit 0 ohne Text; erkannt wird sie an der fehlenden Zeile „Page n“.
+  Eine eingebettete Vorschau zählt als Seite (wie bei Tesseract). Das Bildmodell nimmt TIFF
   (und BMP) nicht an, „Mit KI lesen“ gibt es dort nicht. Früher hochgeladene
   TIFF liest „Neu indexieren“.
+- **„Erneut lesen“** (Issue #180): Ein `FAILED` für denselben Inhalt liest die
+  App nicht von selbst neu. Der Knopf in der Erstauswertung (`retryOcr`) stellt
+  `ocr.run` mit `force` ein; ohne Seitenliste, der Lauf bestimmt die Seiten ohne
+  Textebene selbst (`textlessPages`, gemeinsam mit „Mit KI lesen“). `force` wirkt
+  nur über einen Fehlschlag hinweg, nie über ein Ergebnis; der Fehlschlag bleibt
+  stehen, bis der neue Lauf ihn ersetzt. Kein Knopf und kein neuer Auftrag,
+  solange `ocr.run` oder `llm.vision` für die Datei ansteht, die Erkennung
+  ausgeschaltet ist oder ein Programm fehlt. „Kein Text erkannt“ (`DONE`, auch mit
+  unlesbaren Seiten) bietet den Knopf nicht.
 - **Bahn:** `ocr.run` läuft auf der Bahn für lange Läufe zusammen mit
   `transcription.run` (`TRANSCRIPTION_CONCURRENCY`, Standard 1); der
   Handler frischt die Sperre minütlich auf.
@@ -255,9 +270,10 @@ las ([llm.md](llm.md#funktion-e-scans-und-fotos-lesen)).
 | Erstauswertung, Termine, Stand der Texterkennung sehen | Leserecht am Ort der Quelle (`requireContentRole … VIEWER`) |
 | Termin eintragen (eigener Kalender) | Leserecht; nicht in archivierten Projekten |
 | „Kein Termin“ | `EDITOR` |
+| „Erneut lesen“ | `EDITOR`, nicht im Archiv (`requireContentRole … { changes: true }`), AuditLog `ocr.request` |
 | Texterkennung ein/aus | Admin, nur Web-Sitzung (`canAdministrate`), AuditLog `settings.ocr` |
 
-Kein MCP-Werkzeug für Eckdaten; der Kurzauszug erscheint über `get_file`/
+Kein MCP-Werkzeug für Eckdaten, Texterkennung oder „Neu indexieren“; der Kurzauszug erscheint über `get_file`/
 `get_link` wie die KI-Kurzfassung (Kennzeichnung „rule-based“).
 
 ## Oberfläche
@@ -265,7 +281,8 @@ Kein MCP-Werkzeug für Eckdaten; der Kurzauszug erscheint über `get_file`/
 Detailseite von Datei und Link: Abschnitt **Kurzfassung** (Hinweis
 „regelbasiert, ohne KI“) und darunter **Erstauswertung**
 (`components/insights/insight-panel.tsx`): Eckdaten, Stand der
-Texterkennung (lädt sich während des Laufs neu), Beträge und IBANs
+Texterkennung (lädt sich während des Laufs neu; nach einem Fehlschlag **Erneut
+lesen**), Beträge und IBANs
 hervorgehoben (`<mark>`), aufklappbare Zeile „n Termine erkannt“.
 
 ## Worker nicht blockieren (Issue #60)
@@ -301,15 +318,20 @@ Texterkennung läuft ohnehin in Kindprozessen.
   an der Grenze, alter Auftrag), weitere Lesegrenzen (Issue #173: einzelne
   Scanseiten, großes Foto und fremdes Format, mehrere unlesbare Seiten, ohne
   Seitenliste, neue Version, langer Text), einzelne kaputte Seiten und TIFF
-  (Issue #176).
+  (Issue #176), Seitengrenze bei TIFF und „Erneut lesen“ (Issue #180).
+- `tests/insights/tiff.test.ts`: Seitenzahl eines TIFF (beide Bytefolgen,
+  BigTIFF, Kreis, abgeschnitten).
 - `tests/rag/compute-thread.test.ts`, `tests/db/worker-responsive.db.test.ts` (Issue #60).
 - `e2e/erstauswertung.spec.ts`: PDF hochladen → Kurzauszug, Eckdaten,
   Termin, Betrag, IBAN; Termin in den Kalender (Link); Scan → Texterkennung
   mit Schein-Programmen → Text auffindbar; TIFF ohne Vorschau, aber gelesen;
+  mehrseitiges TIFF; fehlgeschlagen → „Erneut lesen“ → gelesen;
   Schalter in der Administration.
 
 **Einmal von Hand im Image geprüft** (29.12.2026, Tesseract 5.3.0, pdftoppm
 22.12.0, selbst erzeugte Scans): Seitenzahlen und Hinweise bei 25 und genau 20
 Seiten, mit und ohne Seitenliste, zerstörte Bilddaten auf einer Seite,
-mehrseitiges TIFF, Foto. **Nicht geprüft:** ein echtes Bildmodell,
+mehrseitiges TIFF, Foto; am selben Tag Tesseract 5.3.0 mit
+`tessedit_page_number` an vierseitigen TIFF (Little/Big Endian, BigTIFF,
+abgeschnitten). **Nicht geprüft:** ein echtes Bildmodell,
 Erkennungsgüte bei schlechten Scans und Laufzeit auf dem NAS.
