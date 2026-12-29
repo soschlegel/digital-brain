@@ -49,6 +49,8 @@
   Kontext anmelden — für Specs, die persönliche Einstellungen ändern; der
   geteilte Admin bleibt beim Standard), `openProjectId` (Kennung des
   geöffneten Projekts, um eine Suche auf den eigenen Ort einzugrenzen),
+  `untilSaved` und `setSwitch`
+  ([Warten, bis gespeichert ist](#warten-bis-gespeichert-ist)),
   `openAccountMenu` und `signOut` für das Konto-Menü unten in der
   Seitenleiste — die Test-IDs `account-menu`, `current-user`, `nav-badge`
   und das Navigations-Label „Hauptnavigation“ blieben beim Umbau auf die
@@ -234,6 +236,37 @@ absoluten Pfad zum Modellordner des Hauptrepos eintragen.
 Einen automatischen Wächter gibt es dafür nicht: Ob eine Liste nur Eigenes
 zeigt, hängt daran, wer angemeldet ist, nicht am Aufruf — die Suche nach
 Mustern träfe überwiegend richtige Stellen.
+
+## Warten, bis gespeichert ist
+
+Schalter, Auswahlfelder, Kästchen und Eingaben zeigen den neuen Stand, bevor
+der Server ihn hat. Wer dann neu lädt, die Seite wechselt (`goto`), in einem
+anderen Browser-Kontext nachsieht oder die Datenbank fragt, kommt je nach Last
+zu früh; `reload()` und `goto()` brechen die Anfrage sogar ab.
+
+| Lage | Warten mit |
+|---|---|
+| Danach erscheint etwas, das nur der Server liefern kann: neue Zeile, Meldung aus der Antwort, neue Versionsnummer, Weiterleitung | Zusicherung darauf; mehr braucht es nicht |
+| Zu sehen ist nur der sofort gezeigte Stand (`aria-checked`, `toBeChecked`, `toHaveValue`), oder das Erwartete stand schon vor der Aktion da | `untilSaved(page, () => …)` |
+| Schalter (`SettingSwitch`) | `setSwitch(bereich, an)`, wartet selbst |
+| Abfrage der Datenbank ohne vorherigen Beleg vom Server | `expect.poll(() => …)` |
+
+```ts
+// Falsch: Der Haken sitzt sofort, das Neuladen bricht das Speichern ab.
+await page.getByLabel("Ruhig").check();
+await expect(page.getByLabel("Ruhig")).toBeChecked();
+await page.reload();
+
+// Richtig
+await untilSaved(page, () => page.getByLabel("Ruhig").check());
+await page.reload();
+```
+
+`untilSaved` (`e2e/support/helpers.ts`) horcht vor der Aktion und nimmt die
+erste danach gestartete Server Action der offenen Seite, für Route-Handler die
+mit `{ method, path }` beschriebene Anfrage. Es belegt nur die Antwort, nicht
+die Annahme: Was gespeichert ist, prüft weiter die Zusicherung danach. In
+Schleifen auch an den Anfang der nächsten Runde denken (oft ein `goto`).
 
 ## Prüfung in GitHub Actions
 

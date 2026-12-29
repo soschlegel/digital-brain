@@ -6,7 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { expectNoteText, fillNote, noteSource, typeInNote } from "./support/editor";
-import { acceptDialogs, createProject, loggedInPage, loginAsAdmin, uid, ADMIN_EMAIL } from "./support/helpers";
+import { acceptDialogs, createProject, loggedInPage, loginAsAdmin, uid, ADMIN_EMAIL, untilSaved } from "./support/helpers";
 
 /** Sammelt Anfragen an fremde Hosts und Skriptfehler der Seite. */
 function trackForeign(page: Page): string[] {
@@ -238,7 +238,8 @@ test("Automatisch speichern: Status, neu laden, nur eine zusammengefasste Versio
   // Strg+S ohne Änderung macht die automatische Version fest
   await page.goto(`${noteUrl}/bearbeiten`);
   await (await noteSource(page)).click();
-  await page.keyboard.press("ControlOrMeta+s");
+  // „Version 4“ steht schon vorher da: auf die Antwort dieses Speicherns warten.
+  await untilSaved(page, () => page.keyboard.press("ControlOrMeta+s"), { method: "PUT", path: /^\/api\/notizen\/[^/]+$/ });
   await expect(status).toHaveText("Gespeichert · Version 4");
   await page.goto(`${noteUrl}/versionen`);
   await expect(list.getByTestId("version-autosave")).toHaveCount(0);

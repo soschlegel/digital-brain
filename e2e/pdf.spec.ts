@@ -210,6 +210,7 @@ test("PDF in der Transfer-Ablage ansehen", async ({ page }) => {
   await item.getByTestId("drop-view").click();
   await expect(viewer).toHaveCount(0);
   await item.getByRole("button", { name: "Löschen" }).click();
+  await expect(item).toHaveCount(0);
 });
 
 test("pdf.js-Dateien kommen aus der App (Worker, Schriften, CMaps, WebAssembly), Range-Anfragen", async ({ page, request }) => {

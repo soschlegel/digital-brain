@@ -96,6 +96,17 @@ Element, nur bei Fokus sichtbar); `<main id="inhalt" tabIndex={-1}>`.
   Das Layout liest es beim Rendern — die Leiste steht schon im ersten HTML
   richtig, kein Springen und keine Hydration-Abweichung. Je Person und
   Browser, ohne Datenbankfeld.
+- **Scrollen:** Die Leiste ist `sticky` und genau fensterhoch, es scrollt nur
+  der Inhalt. Sind es mehr Projekte, als Platz ist, scrollt die Projektliste
+  in sich (`sidebar-scroll`), ohne sichtbaren Rollbalken: Der von Windows
+  nähme in der schmalen Leiste rund ein Drittel der Breite, die Kacheln
+  rutschten aus der Mitte, und es käme ein waagerechter dazu. Dass es
+  weitergeht, zeigt ein weicher Auslauf oben und unten; er liegt in den
+  Abständen der Leiste, und Einträge mit Fokus rollen nicht darunter.
+  **Der Rollbereich braucht `position: relative`:** `sr-only`-Texte sind
+  absolut gesetzt; ohne diesen Bezug schneidet er sie nicht ab, sie
+  verlängern die Seite, und die Leiste scrollt mit ihr weg (#171). Das gilt
+  für jeden Rollbereich mit `sr-only`-Texten darin.
 - **Aktualität:** Das App-Layout rendert beim Navigieren nicht neu. Aktionen,
   die den Baum ändern (Projekt/Topic anlegen, umbenennen, löschen,
   Mitglieder, Privat), rufen `revalidatePath("/", "layout")`.
@@ -814,6 +825,9 @@ abgelehnt). Server Actions prüfen ihre Eingaben mit zod.
 - `e2e/notizen-ansicht.spec.ts`: Notizen-Ansicht und Abschnittsleiste
   ([notizen.md](notizen.md#notizen-ansicht)); Baum nur mit gewähltem
   Projekt offen, Besuch über `/notizen?ort=…`.
+- `e2e/seitenleiste.spec.ts`: viele Projekte — Leiste bleibt beim Scrollen
+  stehen, die Seite ist nicht höher als ihr Inhalt, eingeklappt kein
+  waagerechter Überlauf und Kacheln mittig (mit sichtbaren Rollbalken).
 - `e2e/oberflaeche.spec.ts`: Leiste zeigt nur Erlaubtes (zweite Person,
   fremdes Projekt, gesperrtes Topic), Aufklappen und `aria-current`,
   Einklappen bleibt nach Neuladen (schon im Server-HTML), Sprungmarke,

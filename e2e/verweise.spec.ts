@@ -152,12 +152,11 @@ test("„Verweis kopieren“ kopiert den Verweis; der stabile Verweis überlebt 
   await openMoreMenu(page);
   await pickPlace(page, "Ziel", copyProject, "Ziel");
   await page.getByRole("button", { name: "Verschieben" }).click();
-  await expect
-    .poll(async () => {
-      await page.goto(`/verweis/notiz/${noteId}`);
-      return new URL(page.url()).pathname;
-    })
-    .toMatch(new RegExp(`/topics/ziel/notizen/${noteId}$`));
+  // Erst die Weiterleitung des Servers, dann der Verweis: Ein sofortiges goto bräche das Verschieben ab.
+  const moved = new RegExp(`/topics/ziel/notizen/${noteId}$`);
+  await expect(page).toHaveURL(moved);
+  await page.goto(`/verweis/notiz/${noteId}`);
+  await expect(page).toHaveURL(moved);
   await expect(page.getByTestId("note-title")).toHaveText(`Quelle ${tag}`);
 });
 

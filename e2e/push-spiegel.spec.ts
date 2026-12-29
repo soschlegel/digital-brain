@@ -14,7 +14,7 @@ import { pathToFileURL } from "node:url";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { acceptDialogs, createProject, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, loginAsAdmin, uid, untilSaved } from "./support/helpers";
 
 const TOKEN = "e2e-push-token-nie-sichtbar-0815";
 
@@ -182,7 +182,8 @@ test("Push-Ziel: einrichten, übertragen, Abweichung, Stand holen, erzwingen", a
   // Weg 3: Ziel nur weiter → „Jetzt übertragen“ erkennt es, Stand holen zieht nach
   const ahead = await foreignCommit(target, "neu.txt");
   await page.goto(repoUrl);
-  await page.getByRole("button", { name: "Jetzt übertragen" }).click();
+  // expectStatus lädt die Seite sofort neu und bräche den Auftrag sonst ab.
+  await untilSaved(page, () => page.getByRole("button", { name: "Jetzt übertragen" }).click());
   await expectStatus(page, repoUrl, "BEHIND");
   await page.getByRole("button", { name: "Stand vom Ziel holen" }).click();
   await expect(page.getByTestId("push-target-buttons").getByRole("status")).toContainText("nachgezogen");
