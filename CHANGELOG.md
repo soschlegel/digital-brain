@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-29.6 — Klare Hinweise, wenn nicht alles gelesen wurde
+## 2026-12-29.6 — Klare Hinweise, wenn nicht alles gelesen wurde ([#177](https://github.com/soschlegel/digital-brain/pull/177))
 
 - **Mit KI lesen:** Das Bildmodell liest in der Regel nur 10 Seiten je Datei.
   Bleiben Seiten übrig, steht das jetzt unter **Erstauswertung**, zum Beispiel
