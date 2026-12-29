@@ -23,6 +23,16 @@ export function unreadableNote(failures: readonly PageFailure[]): string | null 
   return sentence(`${failures.length} Seiten ließen sich nicht lesen (Seiten ${named}${failures.length > PAGES_NAMED ? " und weitere" : ""})${why}`);
 }
 
+/** Text einer Seite war länger als erlaubt und ist gekürzt (nur Bildmodell). `pages` = betroffene Seiten; Bilder haben keine Seitenzahl. */
+export function shortenedNote(pages: readonly number[], maxChars: number, isPdf: boolean): string | null {
+  if (pages.length === 0) return null;
+  const max = maxChars.toLocaleString("de-DE");
+  if (!isPdf) return `Sehr viel Text: Nur die ersten ${max} Zeichen sind übernommen.`;
+  if (pages.length === 1) return `Sehr viel Text auf Seite ${pages[0]}: Nur die ersten ${max} Zeichen sind übernommen.`;
+  const named = pages.slice(0, PAGES_NAMED).join(", ");
+  return `Sehr viel Text auf ${pages.length} Seiten (Seiten ${named}${pages.length > PAGES_NAMED ? " und weitere" : ""}): Je Seite sind nur die ersten ${max} Zeichen übernommen.`;
+}
+
 /**
  * Seitengrenze: `total` = alle Seiten, die zu lesen wären; null = unbekannt
  * (`more`: dahinter kann noch etwas kommen). `withoutText`: gezählt sind nur

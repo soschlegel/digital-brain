@@ -193,6 +193,25 @@ describe.skipIf(!hasTestDb)("Abruf der Zielseiten mit Datenbank", () => {
     expect(await search(stranger, { query: "Quastenflosser" }, { embedQuery: async (q) => fakeVector(q) })).toHaveLength(0);
   });
 
+  it("sehr lange Seite: gekürzt gespeichert, mit Hinweis und Grenze (Issue #176)", async () => {
+    let words = 30_000;
+    routes.set("/lang", (_q, s) => {
+      s.setHeader("Content-Type", "text/plain; charset=utf-8");
+      s.end("wort ".repeat(words));
+    });
+    await enable(true);
+    const { user: owner, actor } = await makeUser();
+    const project = await makeProject(owner.id);
+    const b = await createBookmark(actor, { projectId: project.id, url: `${origin}/lang` });
+    expect(await run(b.id)).toBe("fetched");
+    const long = await getBookmark(actor, b.id);
+    expect(long.contentText!.length).toBeLessThanOrEqual(100_000);
+    expect(long.fetchError).toBe("Sehr lange Seite: Nur die ersten 100.000 Zeichen sind gespeichert und durchsuchbar.");
+    words = 100;
+    expect(await run(b.id)).toBe("fetched");
+    expect((await getBookmark(actor, b.id)).fetchError).toBeNull();
+  });
+
   it("blockiert (intern), nicht unterstützt (Typ) und alter Seitentext wird verworfen", async () => {
     await enable(true);
     const { user: owner, actor } = await makeUser();

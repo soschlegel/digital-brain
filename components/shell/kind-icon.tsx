@@ -4,7 +4,7 @@ const ICON = { NOTE: NotesIcon, FILE: FileIcon, IMAGE: ImageIcon, BOOKMARK: Link
 
 export type ContentKind = Exclude<keyof typeof ICON, "IMAGE">;
 
-const IMAGE_NAME = /\.(png|jpe?g|gif|webp|avif|bmp|svg|heic)$/i;
+const IMAGE_NAME = /\.(png|jpe?g|gif|webp|avif|bmp|svg|heic|tiff?)$/i;
 
 /**
  * Strichsymbol je Art eines Inhalts — überall dasselbe (Zeilenkachel,

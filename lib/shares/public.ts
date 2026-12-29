@@ -28,7 +28,7 @@
 import type { DiagramKind, FileEntry, PublicShareKind } from "@/lib/generated/prisma/client";
 
 import { publicShareCovers, publicShareStillEntitled, publicTopicWhere, type PublicEntryRef } from "@/lib/access";
-import { fileKind } from "@/lib/content/mime";
+import { previewKind } from "@/lib/content/mime";
 import { NOTE_ATTACHMENT_FOLDER } from "@/lib/content/names";
 import { referencesOf } from "@/lib/content/references";
 import { readBlob } from "@/lib/content/storage";
@@ -328,7 +328,7 @@ type FileRow = Pick<FileEntry, "id" | "name" | "mimeType" | "size" | "sha256" | 
 
 /** Rasterbilder dürfen eingebettet werden, alles andere (auch SVG) nur als Download. */
 function publicFileKind(f: Pick<FileEntry, "name" | "mimeType">): PublicFileKind {
-  return fileKind(f.name, f.mimeType) === "image" && !/\.svg$/i.test(f.name) ? "image" : "download";
+  return previewKind(f.name, f.mimeType) === "image" && !/\.svg$/i.test(f.name) ? "image" : "download";
 }
 
 /** So viel Text einer Datei zeigt die öffentliche Seite höchstens. */

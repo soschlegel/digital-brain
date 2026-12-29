@@ -526,7 +526,7 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
       const big = await upload("gross.jpg", Buffer.alloc(20 * 1024 * 1024 + 1, ++run));
       expect(await prisma.job.count({ where: { type: "ocr.run" } })).toBe(0);
       expect(await big.line()).toBe("Nicht gelesen: Das Bild ist größer als 20 MB.");
-      const format = "Nicht gelesen: Dieses Bildformat wird nicht unterstützt (möglich sind PNG, JPEG, WebP, BMP und GIF).";
+      const format = "Nicht gelesen: Dieses Bildformat wird nicht unterstützt (möglich sind PNG, JPEG, TIFF, WebP, BMP und GIF).";
       expect(await (await upload("foto.avif", Buffer.from([0, 1, 2, ++run]))).line()).toBe(format);
       expect(await (await upload("handy.heic", Buffer.from([0, 1, 2, ++run]), "image/heic")).line()).toBe(format);
       // Lesbares Foto und fremde Binärdatei: wie bisher.
@@ -590,6 +590,86 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
       expect(v.facts.partial).toBe(true);
       const short = await upload("kurz.txt", Buffer.from("Zahlbar sind 84,50 EUR."));
       expect((await getSourceInsight(short.actor, "FILE", short.file.id))!.facts.partial).toBeUndefined();
+    });
+  });
+
+  describe("Einzelne kaputte Seiten und TIFF (Issue #176)", OCR_TIMEOUT, () => {
+    type OcrPayload = { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number };
+    let run = 0;
+    afterEach(async () => {
+      for (const k of ["OCR_MAX_PAGES", "OCR_TEST_PAGES", "OCR_TEST_RASTER_FAIL_PAGES", "OCR_TEST_RASTER_NO_FILE_PAGES", "OCR_TEST_RASTER_DAMAGED_PAGES", "OCR_TEST_IMAGE_PAGES"]) delete process.env[k];
+      await prisma.job.deleteMany({});
+    });
+    const upload = async (name: string, content: Buffer) => {
+      const { user, actor } = await makeUser();
+      const project = await makeProject(user.id);
+      const file = await createFile(actor, { projectId: project.id, name, content });
+      await prisma.job.deleteMany({});
+      await index("FILE", file.id);
+      const job = await prisma.job.findFirstOrThrow({ where: { type: "ocr.run", status: "PENDING" } });
+      await prisma.job.update({ where: { id: job.id }, data: { status: "DONE", dedupeKey: null } });
+      const view = async () => (await getSourceInsight(actor, "FILE", file.id))!;
+      const pages = async () => ((await prisma.fileOcr.findUniqueOrThrow({ where: { fileId: file.id } })).pages as Array<{ page: number }>).map((p) => p.page);
+      return { file, payload: job.payload as OcrPayload, view, pages, line: async () => ocrLine(await view()) };
+    };
+    const scan = (count: number) => upload("scan.pdf", Buffer.concat([makePdf(Array.from({ length: count }, () => [])), Buffer.from(`\n% OCR-TEST kaputt ${++run}\n`)]));
+
+    it("pdftoppm scheitert an einer Seite: Die anderen bleiben, die Seite steht im Hinweis", async () => {
+      process.env.OCR_TEST_RASTER_FAIL_PAGES = "2";
+      const s = await scan(4);
+      expect(await runOcrJob(s.payload)).toBe("partial");
+      expect(await s.pages()).toEqual([1, 3, 4]);
+      expect(await s.line()).toBe("Text per Texterkennung gelesen (3 Seiten, regelbasiert ohne KI) — Seite 2 ließ sich nicht lesen: Umwandeln in ein Bild fehlgeschlagen.");
+    });
+
+    it("pdftoppm endet ohne Fehler, aber auch ohne Bild: ebenso; die Seitengrenze steht daneben", async () => {
+      process.env.OCR_MAX_PAGES = "3";
+      process.env.OCR_TEST_RASTER_NO_FILE_PAGES = "1";
+      const s = await scan(5);
+      expect(await runOcrJob(s.payload)).toBe("partial");
+      expect(await s.pages()).toEqual([2, 3]);
+      expect(await s.line()).toContain("Seite 1 ließ sich nicht lesen: Umwandeln in ein Bild fehlgeschlagen. Nur 3 von 5 Seiten ohne Text wurden gelesen.");
+    });
+
+    it("zerstörte Bilddaten (pdftoppm meldet Fehler, liefert aber ein leeres Bild): Die Seite gilt als unlesbar", async () => {
+      process.env.OCR_TEST_RASTER_DAMAGED_PAGES = "2";
+      const s = await scan(3);
+      expect(await runOcrJob(s.payload)).toBe("partial");
+      expect(await s.pages()).toEqual([1, 3]);
+      expect(await s.line()).toBe("Text per Texterkennung gelesen (2 Seiten, regelbasiert ohne KI) — Seite 2 ließ sich nicht lesen: Die Seite ist vermutlich beschädigt.");
+    });
+
+    it("ohne Seitenliste: Eine kaputte Seite gilt nicht als Ende des PDFs, auch bei unbekannter Seitenzahl", async () => {
+      process.env.OCR_TEST_PAGES = "4";
+      process.env.OCR_TEST_RASTER_FAIL_PAGES = "2";
+      for (const known of [true, false]) {
+        const s = await scan(4);
+        const { fileId, sha256 } = s.payload;
+        if (!known) await prisma.sourceInsight.update({ where: { sourceType_sourceId: { sourceType: "FILE", sourceId: fileId } }, data: { analyzedAt: new Date("2026-01-01T00:00:00Z") } });
+        expect(await runOcrJob({ fileId, sha256 })).toBe("partial");
+        expect(await s.pages()).toEqual([1, 3, 4]);
+        expect(await s.line()).toMatch(/ — Seite 2 ließ sich nicht lesen: Umwandeln in ein Bild fehlgeschlagen\.$/);
+      }
+    });
+
+    it("keine Seite lässt sich umwandeln: weiterhin fehlgeschlagen, mit Grund", async () => {
+      process.env.OCR_TEST_RASTER_FAIL_PAGES = "alle";
+      const s = await scan(2);
+      expect(await runOcrJob(s.payload)).toBe("failed");
+      expect(await s.line()).toBe("Texterkennung fehlgeschlagen: 2 Seiten ließen sich nicht lesen (Seiten 1, 2): Umwandeln in ein Bild fehlgeschlagen.");
+    });
+
+    it("TIFF: wird gelesen und durchsuchbar wie ein Foto", async () => {
+      const s = await upload("fax.tif", Buffer.concat([Buffer.from([0x49, 0x49, 0x2a, 0x00]), Buffer.from(`OCR-TEST tiff ${++run}`)]));
+      expect((await s.view()).imageProblem).toBeNull();
+      expect(await runOcrJob(s.payload)).toBe("done");
+      expect(await s.line()).toBe("Text per Texterkennung gelesen (1 Seite, regelbasiert ohne KI).");
+      expect(await index("FILE", s.file.id)).toMatchObject({ result: "indexed" });
+
+      process.env.OCR_TEST_IMAGE_PAGES = "3";
+      const many = await upload("fax3.tiff", Buffer.from(`OCR-TEST tiff ${++run}`));
+      expect(await runOcrJob(many.payload)).toBe("done");
+      expect(await many.line()).toBe("Text per Texterkennung gelesen (3 Seiten, regelbasiert ohne KI).");
     });
   });
 

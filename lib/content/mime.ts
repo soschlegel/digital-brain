@@ -24,8 +24,11 @@ const TEXT = new Set(["txt", "text", "log", "csv", "tsv", "rst", "adoc", "org", 
 
 const IMAGE: Record<string, string> = {
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
-  avif: "image/avif", bmp: "image/bmp", ico: "image/x-icon",
+  avif: "image/avif", bmp: "image/bmp", ico: "image/x-icon", tif: "image/tiff", tiff: "image/tiff",
 };
+
+/** Bilder, die Browser nicht anzeigen: keine Vorschau, kein Einbetten, nur Download — die Texterkennung liest sie trotzdem. */
+const NOT_IN_BROWSER = new Set(["image/tiff"]);
 
 /**
  * Audio und Video (Player auf der Detailseite, Transkription). WhatsApp-
@@ -69,6 +72,17 @@ export function fileKind(name: string, mimeType?: string): FileKind {
   return "other";
 }
 
+/** Bildtyp aus der Endung, auch wenn der Browser ihn nicht anzeigt (null = kein Bild). */
+export function imageContentType(name: string): string | null {
+  return IMAGE[extensionOf(name)] ?? null;
+}
+
+/** Wie `fileKind`, aber ein Bild, das der Browser nicht anzeigt (TIFF), zählt als „other“ — für Vorschau und Einbetten. */
+export function previewKind(name: string, mimeType?: string): FileKind {
+  const kind = fileKind(name, mimeType);
+  return kind === "image" && NOT_IN_BROWSER.has(imageContentType(name) ?? "") ? "other" : kind;
+}
+
 export function codeLanguage(name: string): string | undefined {
   const base = name.toLowerCase();
   if (base === "dockerfile") return "dockerfile";
@@ -97,7 +111,7 @@ export function guessMimeType(name: string, reported?: string | null): string {
  * Liefert den Content-Type für die Inline-Auslieferung oder null.
  */
 export function inlineContentType(name: string, mimeType: string): string | null {
-  const kind = fileKind(name, mimeType);
+  const kind = previewKind(name, mimeType);
   if (kind === "image") return IMAGE[extensionOf(name)] ?? null;
   if (kind === "pdf") return "application/pdf";
   // Audio/Video für den eingebauten Player (<audio>/<video> mit Range-Anfragen).

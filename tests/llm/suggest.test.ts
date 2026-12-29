@@ -178,9 +178,10 @@ describe("Tesseract oder Bildmodell", () => {
   it("dürftig je Seite; Modellausgabe bereinigt", () => {
     expect(ocrIsPoor([{ page: 1, text: rich }], 1)).toBe(false);
     expect(ocrIsPoor([{ page: 1, text: rich }], 5)).toBe(true);
-    expect(cleanVisionText("<think>Ich überlege</think>Rechnung Nummer 4711 vom Januar 2027 über einen Betrag")).toBe("Rechnung Nummer 4711 vom Januar 2027 über einen Betrag");
-    expect(cleanVisionText("ok")).toBe("");
-    expect(cleanVisionText("x".repeat(50_000) + " Wort").length).toBeLessThanOrEqual(20_000);
+    expect(cleanVisionText("<think>Ich überlege</think>Rechnung Nummer 4711 vom Januar 2027 über einen Betrag").text).toBe("Rechnung Nummer 4711 vom Januar 2027 über einen Betrag");
+    expect(cleanVisionText("ok")).toEqual({ text: "", shortened: false });
+    expect(cleanVisionText("x".repeat(20_000))).toEqual({ text: "x".repeat(20_000), shortened: false });
+    expect(cleanVisionText("x".repeat(20_001))).toEqual({ text: "x".repeat(20_000), shortened: true });
   });
 });
 

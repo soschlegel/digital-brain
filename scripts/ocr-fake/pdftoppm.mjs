@@ -3,6 +3,9 @@
 // Erwartet `-f N -l N -r DPI -gray -png -singlefile <pdf> <ausgabe>` und legt
 // `<ausgabe>.png` an. Enthält das PDF die Markierung „OCR-TEST“, steht sie
 // auch im Bild (der Schein-tesseract „erkennt“ nur dann Text).
+//   OCR_TEST_RASTER_FAIL_PAGES  bei diesen Seiten Fehler (z. B. „2,4“; „alle“ = immer)
+//   OCR_TEST_RASTER_NO_FILE_PAGES  bei diesen Seiten Exit 0, aber kein Bild
+//   OCR_TEST_RASTER_DAMAGED_PAGES  bei diesen Seiten Exit 0, Fehlermeldung und leeres Bild (wie das echte Programm bei zerstörten Bilddaten)
 //   OCR_TEST_PAGES  Seitenzahl des „PDFs“ (Standard 100): darüber Fehler wie beim echten Programm
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -25,5 +28,16 @@ if (!existsSync(input)) {
 if (page > Number(process.env.OCR_TEST_PAGES ?? 100)) {
   console.error("Wrong page range given: the first page (" + page + ") can not be after the last page.");
   process.exit(99);
+}
+const listed = (name) => (process.env[name] ?? "").split(",").some((p) => p === "alle" || p === String(page));
+if (listed("OCR_TEST_RASTER_FAIL_PAGES")) {
+  console.error("Syntax Error: Couldn't read page (Schein)");
+  process.exit(1);
+}
+if (listed("OCR_TEST_RASTER_NO_FILE_PAGES")) process.exit(0);
+if (listed("OCR_TEST_RASTER_DAMAGED_PAGES")) {
+  console.error("Corrupt JPEG data: 331 extraneous bytes before marker 0x2a");
+  writeFileSync(`${outBase}.png`, `Seite ${page} leer`);
+  process.exit(0);
 }
 writeFileSync(`${outBase}.png`, `Seite ${page}${readFileSync(input).includes("OCR-TEST") ? " OCR-TEST" : ""}`);

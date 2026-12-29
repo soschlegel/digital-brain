@@ -20,7 +20,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 
-import { fileKind, inlineContentType } from "@/lib/content/mime";
+import { fileKind, imageContentType } from "@/lib/content/mime";
 import { blobExists, blobPath } from "@/lib/content/storage";
 import { dataPath } from "@/lib/data-dir";
 import { enqueue } from "@/lib/jobs/queue";
@@ -31,6 +31,7 @@ import { assertDataPath, runTool, ToolError } from "@/lib/transcription/tools";
 import { OCR_DPI, OCR_IMAGE_TYPES, OCR_LANGUAGES, OCR_MAX_IMAGE_BYTES, OCR_PAGE_TIMEOUT_MS, ocrBin, ocrMaxPages, ocrTimeoutMs } from "./config";
 import { joinNotes, limitNote, unreadableNote, type PageFailure } from "./notes";
 import { knownPageCount, type OcrPage } from "./pages";
+import { DAMAGED_PAGE, rasterizePage } from "./raster";
 import { isOcrEnabled, ocrStatus } from "./settings";
 
 declare module "@/lib/jobs/types" {
@@ -56,8 +57,8 @@ export function ocrCandidate(f: { name: string; mimeType: string; size: number }
   return kind === "image" && ocrImageProblem(f) === null;
 }
 
-/** Bilder, die Browser bzw. App nicht als Foto führen, Anwender aber schon (iPhone-Fotos, Scanner). */
-const FOREIGN_IMAGE = /\.(heic|heif|tiff?)$/i;
+/** Bilder, die Browser bzw. App nicht als Foto führen, Anwender aber schon (iPhone-Fotos). */
+const FOREIGN_IMAGE = /\.(heic|heif)$/i;
 
 /**
  * Warum die Texterkennung dieses Bild nie liest (Größe, Format) — null, wenn
@@ -66,8 +67,8 @@ const FOREIGN_IMAGE = /\.(heic|heif|tiff?)$/i;
 export function ocrImageProblem(f: { name: string; mimeType: string; size: number }): string | null {
   const kind = fileKind(f.name, f.mimeType);
   if (kind !== "image" && !(kind === "other" && (f.mimeType.startsWith("image/") || FOREIGN_IMAGE.test(f.name)))) return null;
-  const type = kind === "image" ? inlineContentType(f.name, f.mimeType) : null;
-  if (!type || !OCR_IMAGE_TYPES.has(type)) return "Nicht gelesen: Dieses Bildformat wird nicht unterstützt (möglich sind PNG, JPEG, WebP, BMP und GIF).";
+  const type = kind === "image" ? imageContentType(f.name) : null;
+  if (!type || !OCR_IMAGE_TYPES.has(type)) return "Nicht gelesen: Dieses Bildformat wird nicht unterstützt (möglich sind PNG, JPEG, TIFF, WebP, BMP und GIF).";
   if (f.size > OCR_MAX_IMAGE_BYTES) return `Nicht gelesen: Das Bild ist größer als ${OCR_MAX_IMAGE_BYTES / 1024 / 1024} MB.`;
   return null;
 }
@@ -147,10 +148,12 @@ export async function runOcrJob(payload: { fileId: string; sha256: string; pages
   if (!status.tesseract || (isPdf && !status.pdftoppm)) return "unavailable";
 
   const max = ocrMaxPages(env);
-  const wanted = pagesToRead(isPdf, payload.pages, max);
   // Mit Seitenliste zählen alle Seiten ohne Text, auch die hinter der Grenze; ohne Liste alle Seiten des PDFs, falls bekannt.
   const hasList = Boolean(payload.pages?.length);
-  const total = !isPdf ? 1 : hasList ? Math.max(wanted.length, payload.pagesTotal ?? payload.pages!.length) : await knownPageCount(f.id);
+  const known = isPdf && !hasList ? await knownPageCount(f.id) : null;
+  // Bekannte Seitenzahl: nicht über das Ende hinaus raten.
+  const wanted = pagesToRead(isPdf, payload.pages, known === null ? max : Math.min(max, known));
+  const total = !isPdf ? 1 : hasList ? Math.max(wanted.length, payload.pagesTotal ?? payload.pages!.length) : known;
   const started = Date.now();
   const deadline = started + ocrTimeoutMs(env);
   const root = dataPath("texterkennung");
@@ -160,6 +163,8 @@ export async function runOcrJob(payload: { fileId: string; sha256: string; pages
   let done = 0;
   let timedOut: string | null = null;
   let pastEnd = false;
+  let rastered = 0;
+  let broken = false;
   const failures: PageFailure[] = [];
   try {
     for (const page of wanted) {
@@ -170,29 +175,36 @@ export async function runOcrJob(payload: { fileId: string; sha256: string; pages
       }
       const timeoutMs = Math.min(left, OCR_PAGE_TIMEOUT_MS);
       let image = blobPath(f.sha256);
+      let damaged = false;
       if (isPdf) {
         const outBase = path.join(work, `seite-${page}`);
-        try {
-          await runTool(ocrBin("pdftoppm", env), pdftoppmArgs({ input: image, page, outBase }), { timeoutMs, signal: opts.signal, env, maxStdout: 4096 });
-        } catch (err) {
-          if (err instanceof ToolError && err.kind === "aborted") throw err;
-          // Seite hinter dem Ende (ohne Seitenliste geraten) oder kaputt: hier aufhören bzw. überspringen.
-          if (!hasList && page > 1) {
-            pastEnd = true;
-            break;
-          }
-          if (err instanceof ToolError && err.kind === "timeout") {
-            failures.push({ page, reason: "Es dauerte zu lange" });
-            continue;
-          }
-          throw err;
+        const res = await rasterizePage(pdftoppmArgs({ input: image, page, outBase }), outBase, { timeoutMs, signal: opts.signal, env, lengthKnown: total !== null });
+        if (res.kind === "end") {
+          pastEnd = true;
+          break;
         }
-        image = `${outBase}.png`;
+        if (res.kind === "failed") {
+          if (res.cause === "missing") throw new ToolError("missing", res.detail);
+          // Nur diese Seite fehlt; was schon gelesen ist und noch kommt, bleibt (Issue #176).
+          failures.push({ page, reason: res.reason });
+          broken ||= res.cause === "failed";
+          opts.log?.(`Seite ${page}: ${res.detail}`);
+          continue;
+        }
+        rastered++;
+        image = res.file;
+        damaged = res.damaged;
       }
       try {
         const res = await runTool(ocrBin("tesseract", env), tesseractArgs(image), { timeoutMs, signal: opts.signal, env, maxStdout: 2 * 1024 * 1024 });
         const text = cleanOcrText(res.stdout);
         if (text) found.push({ page, text });
+        else if (damaged) {
+          failures.push({ page, reason: DAMAGED_PAGE });
+          continue;
+        }
+        // Ein TIFF kann mehrere Seiten haben: tesseract liest alle und trennt sie mit Seitenvorschub.
+        if (!isPdf) done += res.stdout.match(/\f/g)?.length ?? 0;
       } catch (err) {
         if (err instanceof ToolError && (err.kind === "aborted" || err.kind === "missing")) throw err;
         failures.push({ page, reason: err instanceof Error ? err.message.slice(0, 200) : "Fehler" });
@@ -204,7 +216,7 @@ export async function runOcrJob(payload: { fileId: string; sha256: string; pages
     }
   } catch (err) {
     if (err instanceof ToolError && err.kind === "aborted") throw err;
-    const message = err instanceof ToolError && err.kind === "missing" ? "Tesseract bzw. pdftoppm fehlt auf dem Server." : `Texterkennung fehlgeschlagen: ${err instanceof Error ? err.message.slice(0, 300) : String(err)}`;
+    const message = err instanceof ToolError && err.kind === "missing" ? "Tesseract bzw. pdftoppm fehlt auf dem Server." : err instanceof Error ? err.message.slice(0, 300) : String(err);
     await saveOcr(f.id, f.sha256, { state: "FAILED", pages: [], pageCount: 0, pagesDone: done, message, durationMs: Date.now() - started });
     return "failed";
   } finally {
@@ -212,6 +224,11 @@ export async function runOcrJob(payload: { fileId: string; sha256: string; pages
   }
   // Unlesbare Seiten verdecken die Seitengrenze nicht; das Zeitlimit nennt die Gesamtzahl schon selbst.
   const message = joinNotes(unreadableNote(failures), timedOut ?? limitNote({ read: wanted.length, total, more: !pastEnd, withoutText: hasList }));
+  // Keine einzige Seite ließ sich umwandeln: Das PDF ist kaputt, nicht „ohne Text“.
+  if (broken && rastered === 0) {
+    await saveOcr(f.id, f.sha256, { state: "FAILED", pages: [], pageCount: wanted.length, pagesDone: 0, message, durationMs: Date.now() - started });
+    return "failed";
+  }
   await saveOcr(f.id, f.sha256, { state: "DONE", pages: found, pageCount: wanted.length, pagesDone: done, message, durationMs: Date.now() - started });
   // Neuer Text → neu indexieren (nur dann: der Index des NAS ist teuer).
   if (found.length > 0) await requestIndex("FILE", f.id);

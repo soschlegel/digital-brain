@@ -11,7 +11,7 @@ import { z } from "zod";
 import { readableWhere, type Actor } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 
-import { fileKind } from "./mime";
+import { previewKind } from "./mime";
 import { REFERENCE_HITS_MAX, referenceHref, type ReferenceType } from "./reference-parse";
 
 export type ReferenceCandidate = {
@@ -87,7 +87,7 @@ export async function searchReferenceTargets(actor: Actor, raw: ReferenceSearchI
             take,
             select: { id: true, name: true, mimeType: true, ...PLACE },
           })
-        ).map(({ name, mimeType, ...f }) => ({ ...f, title: name, fileKind: fileKind(name, mimeType) })),
+        ).map(({ name, mimeType, ...f }) => ({ ...f, title: name, fileKind: previewKind(name, mimeType) })),
       ).then((rows) => rows.map((r) => ({ ...r, type: "FILE" as const }))),
     );
   }

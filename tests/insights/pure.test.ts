@@ -11,6 +11,7 @@ import { htmlToPageText, isoDate } from "@/lib/bookmarks/page-text";
 import { parseSubject, subjectOf } from "@/lib/calendar/source-entries";
 import { mergeOcr } from "@/lib/content/sources";
 import { bookmarkAnalysisInput, languageCode } from "@/lib/insights/service";
+import { shortenedNote } from "@/lib/ocr/notes";
 import { cleanOcrText, ocrCandidate, pdftoppmArgs, tesseractArgs } from "@/lib/ocr/run";
 import { dataDir } from "@/lib/data-dir";
 
@@ -66,9 +67,17 @@ describe("Texterkennung (rein)", () => {
   it("Kandidaten: PDF und Rasterbilder bis 20 MB, kein SVG", () => {
     expect(ocrCandidate({ name: "scan.pdf", mimeType: "application/pdf", size: 10 })).toBe(true);
     expect(ocrCandidate({ name: "foto.jpg", mimeType: "image/jpeg", size: 1000 })).toBe(true);
+    expect(ocrCandidate({ name: "fax.TIFF", mimeType: "image/tiff", size: 1000 })).toBe(true);
     expect(ocrCandidate({ name: "riesig.png", mimeType: "image/png", size: 50 * 1024 * 1024 })).toBe(false);
     expect(ocrCandidate({ name: "logo.svg", mimeType: "image/svg+xml", size: 10 })).toBe(false);
     expect(ocrCandidate({ name: "notiz.txt", mimeType: "text/plain", size: 10 })).toBe(false);
+  });
+
+  it("Hinweis auf gekürzten Text je Seite", () => {
+    expect(shortenedNote([], 20_000, true)).toBeNull();
+    expect(shortenedNote([1], 20_000, false)).toBe("Sehr viel Text: Nur die ersten 20.000 Zeichen sind übernommen.");
+    expect(shortenedNote([1, 4], 20_000, true)).toBe("Sehr viel Text auf 2 Seiten (Seiten 1, 4): Je Seite sind nur die ersten 20.000 Zeichen übernommen.");
+    expect(shortenedNote([1, 4, 5, 6], 20_000, true)).toContain("(Seiten 1, 4, 5 und weitere)");
   });
 
   it("setzt erkannten Text nur in leere Seiten ein", () => {

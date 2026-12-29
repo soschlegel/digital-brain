@@ -42,8 +42,9 @@ Bei sehr langen Texten (über 150.000 Zeichen, grob 60 Seiten) schaut die App f�
 Ein gescanntes PDF hat oft keinen Text, nur Bilder der Seiten. Dasselbe gilt für Fotos. Die App liest solche Dateien selbst, auf Deutsch und Englisch, direkt auf dem Server und ohne KI. Der erkannte Text kommt in die Suche und in die Erstauswertung.
 
 - Während sie läuft, steht unter **Erstauswertung** „Texterkennung läuft …“. Das kann je Seite eine Weile dauern, weil immer nur eine Datei gleichzeitig gelesen wird.
-- Danach steht dort, wie viele Seiten gelesen wurden. Lange Scans liest die App nur bis zu einer Seitengrenze. Fehlen deshalb Seiten, steht das dabei, etwa „Nur 20 von 35 Seiten ohne Text wurden gelesen“. Ließen sich Seiten nicht lesen, stehen ihre Anzahl und die ersten davon dort.
+- Danach steht dort, wie viele Seiten gelesen wurden. Lange Scans liest die App nur bis zu einer Seitengrenze. Fehlen deshalb Seiten, steht das dabei, etwa „Nur 20 von 35 Seiten ohne Text wurden gelesen“. Ließen sich Seiten nicht lesen, stehen ihre Anzahl und die ersten davon dort. Die übrigen Seiten liest die App trotzdem.
 - Sind in einem PDF nur einzelne Seiten eingescannt, liest die App diese Seiten nicht. Dann steht dort zum Beispiel „3 Seiten ohne Text wurden nicht gelesen (eingescannt oder leer)“.
+- TIFF-Dateien, etwa vom Scanner oder Fax, liest sie wie Fotos, auch mit mehreren Seiten. Eine Vorschau gibt es dafür nicht. Hast du eine TIFF-Datei schon vor dem 30.12.2026 hochgeladen, stößt **Neu indexieren** im Menü **Mehr** das Lesen an. Lange Scans lädst du besser als PDF hoch.
 - Bilder über 20 MB und Formate wie HEIC liest sie nicht. Dann steht dort „Nicht gelesen“ mit dem Grund.
 - Auf Fotos ohne Schrift findet sie nichts; dann steht „kein Text erkannt“.
 
