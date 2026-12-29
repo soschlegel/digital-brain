@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-29.8 — Texterkennung: robuster und mit TIFF
+## 2026-12-29.8 — Texterkennung: robuster und mit TIFF ([#179](https://github.com/soschlegel/digital-brain/pull/179))
 
 - **Eine kaputte Seite stört nicht mehr:** Lässt sich in einem gescannten PDF
   eine einzelne Seite nicht verarbeiten, liest die Texterkennung die übrigen
