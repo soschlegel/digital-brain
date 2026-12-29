@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-29.7 — Sehen, welche Version läuft
+## 2026-12-29.7 — Sehen, welche Version läuft ([#178](https://github.com/soschlegel/digital-brain/pull/178))
 
 - **Konto-Menü:** Unter deiner E-Mail-Adresse steht jetzt klein, welche Version
   der App läuft. Am Handy steht sie unter **Mehr** ganz unten.
