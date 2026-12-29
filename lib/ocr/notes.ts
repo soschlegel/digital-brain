@@ -33,6 +33,19 @@ export function shortenedNote(pages: readonly number[], maxChars: number, isPdf:
   return `Sehr viel Text auf ${pages.length} Seiten (Seiten ${named}${pages.length > PAGES_NAMED ? " und weitere" : ""}): Je Seite sind nur die ersten ${max} Zeichen übernommen.`;
 }
 
+/** Das Bildmodell hörte an seinem Ausgabelimit auf (nur Bildmodell); wie viel fehlt, weiß niemand. */
+export function cutOffNote(pages: readonly number[], isPdf: boolean): string | null {
+  if (pages.length === 0) return null;
+  const rest = "hat die KI vorzeitig aufgehört; der Text ist vermutlich unvollständig.";
+  if (!isPdf) return "Die KI hat vorzeitig aufgehört; der Text ist vermutlich unvollständig.";
+  if (pages.length === 1) return `Auf Seite ${pages[0]} ${rest}`;
+  const named = pages.slice(0, PAGES_NAMED).join(", ");
+  return `Auf ${pages.length} Seiten (Seiten ${named}${pages.length > PAGES_NAMED ? " und weitere" : ""}) ${rest}`;
+}
+
+/** Grund für eine Seite, zu der vor dem Ausgabelimit gar kein Text kam (etwa ein Modell, das erst lange nachdenkt). */
+export const CUT_OFF_EMPTY = "Die KI hat aufgehört, bevor Text kam";
+
 /**
  * Seitengrenze: `total` = alle Seiten, die zu lesen wären; null = unbekannt
  * (`more`: dahinter kann noch etwas kommen). `withoutText`: gezählt sind nur

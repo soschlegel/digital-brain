@@ -7,6 +7,28 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-29.9 — Texterkennung erneut starten
+
+- **Erneut lesen:** Ist die Texterkennung an einer Datei fehlgeschlagen, steht
+  unter **Erstauswertung** jetzt der Knopf **Erneut lesen**. Er startet sie mit
+  derselben Datei noch einmal, auch bei älteren Dateien. Du brauchst dafür
+  Bearbeitungsrecht. Einen neuen Scan musst du nur noch hochladen, wenn die Datei
+  selbst beschädigt ist.
+- **Mit KI lesen:** Hört die KI mitten auf einer Seite auf, steht das jetzt dabei,
+  zum Beispiel „Auf Seite 3 hat die KI vorzeitig aufgehört; der Text ist
+  vermutlich unvollständig“. Bisher fehlte der Rest ohne Hinweis.
+- **Lange TIFF-Dateien:** Auch bei Scans und Faxen im TIFF-Format liest die
+  Texterkennung jetzt höchstens so viele Seiten wie bei PDFs, in der Regel 20.
+  Bleiben Seiten übrig, steht das dabei. Eine unlesbare Seite hält die übrigen
+  nicht mehr auf. Schon gelesene TIFF-Dateien behalten ihren Text.
+- **Links:** Der Hinweis, dass von einer sehr langen Zielseite nur der Anfang
+  gespeichert ist, bleibt jetzt stehen, wenn ein neuer Abruf ausfällt, etwa weil
+  der Link inzwischen archiviert ist.
+- Für den Betrieb: `OCR_MAX_PAGES` gilt jetzt auch für mehrseitige TIFF-Dateien.
+  Das Zeitlimit von 180 Sekunden zählt dort je Seite statt für die ganze Datei.
+- Für den Betrieb: Hört die KI beim Lesen von Scans oft vorzeitig auf, erhöhe am
+  KI-Endpunkt die Grenze **Antwort (Token)**.
+
 ## 2026-12-29.8 — Texterkennung: robuster und mit TIFF ([#179](https://github.com/soschlegel/digital-brain/pull/179))
 
 - **Eine kaputte Seite stört nicht mehr:** Lässt sich in einem gescannten PDF

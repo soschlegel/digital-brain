@@ -18,13 +18,14 @@ import { BACKFILL_BATCH, RULES_VERSION_KEY, runInsightAnalyze, runInsightBackfil
 import { getSourceInsight } from "@/lib/insights/view";
 import { dateKey, RULES_VERSION, type FoundDate } from "@/lib/insights/analyze";
 import { getSourceSummary } from "@/lib/llm/summary";
-import { runOcrJob } from "@/lib/ocr/run";
+import { AccessDeniedError, ArchivedProjectError, ValidationError } from "@/lib/errors";
+import { retryOcr, runOcrJob } from "@/lib/ocr/run";
 import { resetOcrAvailability, OCR_ENABLED_KEY } from "@/lib/ocr/settings";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { removeIndex, runIndexJob } from "@/lib/rag/indexing";
 
-import { makePdf } from "../support/fixtures";
+import { makePdf, makeTiff } from "../support/fixtures";
 
 import { hasTestDb, makeProject, makeUser, OCR_TIMEOUT } from "./helpers";
 
@@ -597,7 +598,7 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
     type OcrPayload = { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number };
     let run = 0;
     afterEach(async () => {
-      for (const k of ["OCR_MAX_PAGES", "OCR_TEST_PAGES", "OCR_TEST_RASTER_FAIL_PAGES", "OCR_TEST_RASTER_NO_FILE_PAGES", "OCR_TEST_RASTER_DAMAGED_PAGES", "OCR_TEST_IMAGE_PAGES"]) delete process.env[k];
+      for (const k of ["OCR_MAX_PAGES", "OCR_TEST_PAGES", "OCR_TEST_RASTER_FAIL_PAGES", "OCR_TEST_RASTER_NO_FILE_PAGES", "OCR_TEST_RASTER_DAMAGED_PAGES", "OCR_TEST_IMAGE_PAGES", "OCR_TEST_FAIL_PAGES"]) delete process.env[k];
       await prisma.job.deleteMany({});
     });
     const upload = async (name: string, content: Buffer) => {
@@ -610,7 +611,7 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
       await prisma.job.update({ where: { id: job.id }, data: { status: "DONE", dedupeKey: null } });
       const view = async () => (await getSourceInsight(actor, "FILE", file.id))!;
       const pages = async () => ((await prisma.fileOcr.findUniqueOrThrow({ where: { fileId: file.id } })).pages as Array<{ page: number }>).map((p) => p.page);
-      return { file, payload: job.payload as OcrPayload, view, pages, line: async () => ocrLine(await view()) };
+      return { actor, project, file, payload: job.payload as OcrPayload, view, pages, line: async () => ocrLine(await view()) };
     };
     const scan = (count: number) => upload("scan.pdf", Buffer.concat([makePdf(Array.from({ length: count }, () => [])), Buffer.from(`\n% OCR-TEST kaputt ${++run}\n`)]));
 
@@ -670,6 +671,77 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
       const many = await upload("fax3.tiff", Buffer.from(`OCR-TEST tiff ${++run}`));
       expect(await runOcrJob(many.payload)).toBe("done");
       expect(await many.line()).toBe("Text per Texterkennung gelesen (3 Seiten, regelbasiert ohne KI).");
+    });
+
+    it("mehrseitiges TIFF: Seitengrenze mit Hinweis, eine kaputte Seite kostet nur diese (Issue #180)", async () => {
+      process.env.OCR_MAX_PAGES = "3";
+      const s = await upload("fax.tif", makeTiff(5, `OCR-TEST ${++run}`));
+      expect(await runOcrJob(s.payload)).toBe("partial");
+      expect(await s.pages()).toEqual([1, 2, 3]);
+      expect(await s.line()).toBe("Text per Texterkennung gelesen (3 Seiten, regelbasiert ohne KI) — Nur 3 von 5 Seiten wurden gelesen.");
+      await index("FILE", s.file.id);
+      const text = (await prisma.chunk.findMany({ where: { sourceType: "FILE", sourceId: s.file.id } })).map((c) => c.content).join("\n");
+      expect(text).toContain("Erkannter Text aus Seite 3");
+
+      const exact = await upload("genau.tif", makeTiff(3, `OCR-TEST ${++run}`));
+      expect(await runOcrJob(exact.payload)).toBe("done");
+
+      // Seite 2 scheitert, Seite 3 kann tesseract nicht öffnen (endet ohne Meldung).
+      process.env.OCR_TEST_FAIL_PAGES = "2";
+      process.env.OCR_TEST_IMAGE_PAGES = "2";
+      const broken = await upload("kaputt.tif", makeTiff(3, `OCR-TEST ${++run}`));
+      expect(await runOcrJob(broken.payload)).toBe("partial");
+      expect(await broken.pages()).toEqual([1]);
+      expect(await broken.line()).toContain("2 Seiten ließen sich nicht lesen (Seiten 2, 3).");
+    });
+
+    it("„Erneut lesen“: nur bei Fehlschlag, mit Bearbeitungsrecht, nicht im Archiv, kein Doppelstart (Issue #180)", async () => {
+      process.env.OCR_TEST_RASTER_FAIL_PAGES = "alle";
+      // Seite 1 hat eigenen Text: Der neue Lauf bestimmt die Seiten ohne Text selbst.
+      const own = ["Diese Seite hat eine eigene Textebene mit genug Zeichen."];
+      const s = await upload("scan.pdf", Buffer.concat([makePdf([own, [], [], [], []]), Buffer.from(`\n% OCR-TEST ${++run}\n`)]));
+      const { actor, project, file } = s;
+      const { user: viewer, actor: viewerActor } = await makeUser();
+      await prisma.projectMember.create({ data: { projectId: project.id, userId: viewer.id, role: "VIEWER" } });
+      expect(await runOcrJob(s.payload)).toBe("failed");
+      expect((await s.view()).ocrRetry).toBe(true);
+      expect((await getSourceInsight(viewerActor, "FILE", file.id))!.ocrRetry).toBe(false);
+      await expect(retryOcr(viewerActor, file.id)).rejects.toBeInstanceOf(AccessDeniedError);
+      await expect(retryOcr((await makeUser()).actor, file.id)).rejects.toThrow();
+
+      await setProjectArchived(actor, project.id, true);
+      expect((await s.view()).ocrRetry).toBe(false);
+      await expect(retryOcr(actor, file.id)).rejects.toBeInstanceOf(ArchivedProjectError);
+      await setProjectArchived(actor, project.id, false);
+      await prisma.job.deleteMany({});
+
+      // Ausgeschaltet: kein Knopf, und der Dienst sagt, warum.
+      await prisma.instanceSetting.create({ data: { key: OCR_ENABLED_KEY, value: false } });
+      expect((await s.view()).ocrRetry).toBe(false);
+      await expect(retryOcr(actor, file.id)).rejects.toThrow("ausgeschaltet");
+      await prisma.instanceSetting.deleteMany({ where: { key: OCR_ENABLED_KEY } });
+
+      const [first, second] = await Promise.all([retryOcr(actor, file.id), retryOcr(actor, file.id)]);
+      expect([first, second].filter(Boolean)).toHaveLength(1);
+      const jobs = await prisma.job.findMany({ where: { type: "ocr.run" } });
+      expect(jobs).toHaveLength(1);
+      expect(await prisma.auditLog.count({ where: { action: "ocr.request", entityId: file.id } })).toBe(1);
+      const v = await s.view();
+      expect([v.ocr?.state, v.ocrRetry]).toEqual(["PENDING", false]);
+      // Läuft er schon (Schlüssel gelöst), startet auch kein zweiter.
+      await prisma.job.update({ where: { id: jobs[0].id }, data: { status: "RUNNING", dedupeKey: null } });
+      expect(await retryOcr(actor, file.id)).toBe(false);
+      await prisma.job.update({ where: { id: jobs[0].id }, data: { status: "DONE" } });
+
+      // Ohne `force` bleibt es beim gespeicherten Fehlschlag.
+      expect(await runOcrJob(s.payload)).toBe("unchanged");
+      delete process.env.OCR_TEST_RASTER_FAIL_PAGES;
+      const again = jobs[0].payload as OcrPayload;
+      expect(await runOcrJob(again)).toBe("done");
+      expect(await s.pages()).toEqual([2, 3, 4, 5]);
+      expect((await s.view()).ocrRetry).toBe(false);
+      expect(await runOcrJob(again)).toBe("unchanged");
+      await expect(retryOcr(actor, file.id)).rejects.toBeInstanceOf(ValidationError);
     });
   });
 

@@ -357,6 +357,10 @@ nicht (rohes SQL bzw. ausdrücklich gesetzt).
 
 Bei jedem endgültigen Ergebnis ohne Erfolg wird früherer Seitentext
 verworfen (der Index folgt dem letzten Abruf).
+Fällt ein eingereihter Abruf aus (Ort oder Link inzwischen archiviert, Schalter
+aus), bleibt der gespeicherte Text samt Kürzungshinweis: `requestBookmarkFetch`
+merkt ihn als `contentMeta.truncated`, `runBookmarkFetch` setzt ihn zurück
+(Issue #180).
 
 **Entscheidungen:**
 - **robots.txt wird nicht ausgewertet.** Der Abruf ist kein Crawler: Er

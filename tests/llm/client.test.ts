@@ -6,7 +6,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { ANTHROPIC_VERSION, createLlmClient, type LlmTarget } from "@/lib/llm/client";
+import { ANTHROPIC_VERSION, createLlmClient, stoppedAtLimit, type LlmTarget } from "@/lib/llm/client";
 import { LlmError } from "@/lib/llm/errors";
 
 import { startLlmFake } from "../../scripts/llm-fake.mjs";
@@ -56,6 +56,14 @@ describe.each(["OPENAI_COMPATIBLE", "ANTHROPIC"] as const)("Client %s", (provide
     expect(r.text).toMatch(/\[1\]$/);
     expect(r.usage.outputTokens).toBeGreaterThan(0);
     expect(fake.log.at(-1)!.stream).toBe(true);
+  });
+
+  it("Abbruch am Ausgabelimit ist erkennbar, mit und ohne Streaming (Issue #180)", async () => {
+    const cut = createLlmClient(target("cut", provider));
+    expect(stoppedAtLimit((await cut.complete(req)).stopReason)).toBe(true);
+    expect(stoppedAtLimit((await cut.stream(req, () => undefined)).stopReason)).toBe(true);
+    expect(stoppedAtLimit((await createLlmClient(target("ok", provider)).complete(req)).stopReason)).toBe(false);
+    expect(stoppedAtLimit(null)).toBe(false);
   });
 
   it("Fehlerarten: 401, 429 (mit Retry-After), 500", async () => {

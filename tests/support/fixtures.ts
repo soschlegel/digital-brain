@@ -20,6 +20,27 @@ export type PdfOptions = {
   passwordProtected?: boolean;
 };
 
+/**
+ * TIFF-Gerüst mit `pages` Verzeichnissen (je Seite eines), ohne Bilddaten —
+ * reicht zum Zählen der Seiten. `mark` steht am Ende der Datei.
+ */
+export function makeTiff(pages: number, mark = "", opts: { bigEndian?: boolean; big?: boolean } = {}): Buffer {
+  const { bigEndian = false, big = false } = opts;
+  const num = (value: number, bytes: 2 | 4 | 8) => {
+    const b = Buffer.alloc(bytes);
+    if (bytes === 8) b.writeBigUInt64BE(BigInt(value));
+    else b.writeUIntBE(value, 0, bytes);
+    return bigEndian ? b : b.reverse();
+  };
+  const at = big ? 8 : 4;
+  const headSize = big ? 16 : 8;
+  const dirSize = (big ? 8 : 2) + (big ? 20 : 12) + at;
+  const head = [Buffer.from(bigEndian ? "MM" : "II"), num(big ? 43 : 42, 2), ...(big ? [num(8, 2), num(0, 2)] : []), num(pages ? headSize : 0, at)];
+  // Je Verzeichnis ein Eintrag: ImageWidth (256), SHORT, 1 Wert.
+  const dirs = Array.from({ length: pages }, (_, i) => [num(1, big ? 8 : 2), num(256, 2), num(3, 2), num(1, at), num(1, at), num(i + 1 < pages ? headSize + (i + 1) * dirSize : 0, at)]);
+  return Buffer.concat([...head, ...dirs.flat(), Buffer.from(mark)]);
+}
+
 /** PDF mit je einer Textzeile pro Eintrag; jede Seite ein Array von Zeilen. */
 export function makePdf(pages: string[][], opts: PdfOptions = {}): Buffer {
   const objects: Buffer[] = [];
