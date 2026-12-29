@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-29.5 — Hinweis, wenn die Texterkennung nicht alle Seiten liest
+## 2026-12-29.5 — Hinweis, wenn die Texterkennung nicht alle Seiten liest ([#174](https://github.com/soschlegel/digital-brain/pull/174))
 
 - **Lange Scans:** Die Texterkennung liest je Datei nur eine begrenzte Zahl von
   Seiten, in der Regel 20. Fehlte deshalb ein Teil, stand das meist nicht da.
@@ -16,7 +16,7 @@ Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 - **Schon gelesene Dateien** bekommen den Hinweis nicht nachträglich, auch nicht
   mit **Neu indexieren**.
 
-## 2026-12-29.4 — Keine verlorenen Änderungen beim Neuladen
+## 2026-12-29.4 — Keine verlorenen Änderungen beim Neuladen ([#174](https://github.com/soschlegel/digital-brain/pull/174))
 
 - **Rückfrage beim Verlassen:** Schalter, Auswahlfelder und
   Aufgaben-Kästchen zeigen den neuen Stand sofort, gespeichert ist er einen
