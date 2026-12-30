@@ -35,7 +35,7 @@ const id = z.string().min(1).max(100);
 async function loadEntry(type: ArchiveEntryType, entryId: string) {
   const select = { id: true, projectId: true, topicId: true, title: true, archivedAt: true, updatedAt: true } as const;
   const row = type === "note" ? await prisma.note.findUnique({ where: { id: entryId }, select }) : await prisma.bookmark.findUnique({ where: { id: entryId }, select });
-  if (!row) throw new NotFoundError(type === "note" ? "Notiz nicht gefunden." : "Link nicht gefunden.");
+  if (!row) throw new NotFoundError();
   return row;
 }
 

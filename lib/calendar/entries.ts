@@ -27,7 +27,7 @@ export async function recordCalendarEntry(
 ): Promise<void> {
   const { noteId, key, way } = input.parse(raw);
   const note = await prisma.note.findUnique({ where: { id: noteId }, select: { id: true, projectId: true, topicId: true, archivedAt: true } });
-  if (!note) throw new NotFoundError("Notiz nicht gefunden.");
+  if (!note) throw new NotFoundError();
   // Eintragen braucht nur Leserecht, merkt aber etwas an der Notiz — in archivierten Projekten, Topics und an archivierten Notizen gesperrt (Regel 7/7a/7b).
   await requireEntryRole(actor, note, way === "DISMISSED" ? "EDITOR" : "VIEWER", { changes: true });
   const ev = way === "DISMISSED" || !raw.event ? null : calendarEventSchema.parse(raw.event);
@@ -53,7 +53,7 @@ export async function recordCalendarEntry(
 export async function clearCalendarEntry(actor: Actor, noteId: string, key: string): Promise<void> {
   const parsed = input.pick({ noteId: true, key: true }).parse({ noteId, key });
   const note = await prisma.note.findUnique({ where: { id: parsed.noteId }, select: { projectId: true, topicId: true, archivedAt: true } });
-  if (!note) throw new NotFoundError("Notiz nicht gefunden.");
+  if (!note) throw new NotFoundError();
   await requireEntryRole(actor, note, "EDITOR");
   await prisma.calendarEntry.deleteMany({ where: { noteId: parsed.noteId, key: parsed.key } });
 }

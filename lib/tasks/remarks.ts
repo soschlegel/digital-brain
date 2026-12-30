@@ -18,7 +18,7 @@ import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { requestIndex } from "@/lib/rag/indexing";
 
-import { lockNote, recordBeside, requireWritableNote, type LockedNote } from "./beside-note";
+import { lockNote, recordBeside, requireWritableNote, requireWritableNoteOfTask, type LockedNote } from "./beside-note";
 import type { TaskLock } from "./collection";
 import { TASK_ROW_INCLUDE, toTaskItems, type TaskItem } from "./service";
 import { attachOrphanPlaceLinks } from "./sync";
@@ -60,7 +60,7 @@ export async function getTaskDetail(actor: Actor, taskId: string): Promise<TaskD
       remark: { select: { id: true, content: true, version: true, updatedAt: true, updatedBy: { select: { email: true, name: true } } } },
     },
   });
-  if (!row) throw new NotFoundError("Aufgabe nicht gefunden.");
+  if (!row) throw new NotFoundError();
   const role = await requireContentRole(actor, { projectId: row.note.projectId, topicId: row.note.topicId }, "VIEWER");
   const [task] = await toTaskItems(actor, [row]);
   const archived = row.note.archivedAt !== null || row.note.project.archivedAt !== null || (row.note.topic?.archivedAt ?? null) !== null;
@@ -114,9 +114,7 @@ async function record(tx: Db, actor: Actor, note: LockedNote, action: string, re
  */
 export async function saveTaskRemark(actor: Actor, taskId: string, raw: SaveTaskRemarkInput): Promise<SaveTaskRemarkResult> {
   const input = saveTaskRemarkInput.parse(raw);
-  const found = await prisma.task.findUnique({ where: { id: id.parse(taskId) }, select: { noteId: true } });
-  if (!found) throw new NotFoundError("Die Aufgabe gibt es nicht mehr — ihre Zeile wurde in der Notiz entfernt oder ganz neu geschrieben.");
-  const checked = await requireWritableNote(actor, found.noteId);
+  const checked = await requireWritableNoteOfTask(actor, id.parse(taskId));
   const result = await prisma.$transaction(async (tx): Promise<SaveTaskRemarkResult> => {
     const note = await lockNote(tx, checked);
     const task = await tx.task.findUnique({ where: { id: taskId }, select: { id: true, text: true, remark: true } });
@@ -153,7 +151,7 @@ export type OrphanRemark = { id: string; taskText: string; content: string; vers
 /** Verwaiste Anmerkungen einer Notiz (ihre Aufgabenzeile gibt es nicht mehr), älteste zuerst. Leserecht genügt. */
 export async function listOrphanRemarks(actor: Actor, noteId: string): Promise<OrphanRemark[]> {
   const note = await prisma.note.findUnique({ where: { id: id.parse(noteId) }, select: { projectId: true, topicId: true } });
-  if (!note) throw new NotFoundError("Notiz nicht gefunden.");
+  if (!note) throw new NotFoundError();
   await requireContentRole(actor, note, "VIEWER");
   return prisma.taskRemark.findMany({
     where: { noteId, taskId: null },
@@ -165,7 +163,7 @@ export async function listOrphanRemarks(actor: Actor, noteId: string): Promise<O
 /** Verwaiste Anmerkung unter der Sperre ihrer Notiz laden; inzwischen zugeordnet → ConflictError. */
 async function withOrphan<T>(actor: Actor, remarkId: string, fn: (tx: Db, note: LockedNote, remark: TaskRemark) => Promise<T>): Promise<T> {
   const found = await prisma.taskRemark.findUnique({ where: { id: id.parse(remarkId) }, select: { noteId: true } });
-  if (!found) throw new NotFoundError("Anmerkung nicht gefunden.");
+  if (!found) throw new NotFoundError();
   const checked = await requireWritableNote(actor, found.noteId);
   const result = await prisma.$transaction(async (tx) => {
     const note = await lockNote(tx, checked);

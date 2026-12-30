@@ -9,9 +9,9 @@ import { requireActor } from "@/lib/auth/session";
 import { readFileContent } from "@/lib/content/files";
 import { HTML_PREVIEW_MAX_BYTES, htmlPreviewResponse } from "@/lib/content/html-preview";
 import { isHtmlFile } from "@/lib/content/mime";
-import { NotFoundError, PayloadTooLargeError, UnsupportedMediaTypeError } from "@/lib/errors";
+import { PayloadTooLargeError, UnsupportedMediaTypeError } from "@/lib/errors";
 import { intParam } from "@/lib/http/params";
-import { apiError, jsonError } from "@/lib/http/response";
+import { apiError } from "@/lib/http/response";
 
 export const runtime = "nodejs";
 
@@ -25,8 +25,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ fileId: 
     if (truncated) throw new PayloadTooLargeError("Die Datei ist zu groß für die Vorschau.");
     return htmlPreviewResponse(content);
   } catch (err) {
-    // Einheitlich: Der Wortlaut soll „gibt es nicht“ und „kein Leserecht“ nicht unterscheiden.
-    if (err instanceof NotFoundError) return jsonError(404, "Nicht gefunden.");
     return apiError(err);
   }
 }

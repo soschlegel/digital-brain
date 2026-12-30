@@ -184,13 +184,19 @@ test("PDF-Vorschau im eigenen Betrachter, Binärdateien nur als Download", async
   // Betrachter der App (pdf.js) statt <iframe> — Einzelheiten in e2e/pdf.spec.ts.
   await expect(page.getByTestId("file-preview-pdf")).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
   await expect(page.getByTestId("file-preview-pdf").getByTestId("pdf-page-indicator")).toHaveText("1 / 1");
-  // Kopfzeilen für „Im Browser öffnen“: inline als PDF, Einbetten nur von der
-  // eigenen Seite (frame-ancestors hat Vorrang vor dem globalen X-Frame-Options: DENY).
+  // Kopfzeilen für „Im Browser öffnen“: inline als PDF, nicht einbettbar (globales
+  // X-Frame-Options: DENY; ein frame-ancestors hätte Vorrang davor).
   const pdfId = page.url().split("/").pop()!;
   const pdf = await page.request.get(`/api/files/${pdfId}/content`);
   expect(pdf.headers()["content-type"]).toBe("application/pdf");
   expect(pdf.headers()["content-disposition"]).toMatch(/^inline;/);
-  expect(pdf.headers()["content-security-policy"]).toBe("frame-ancestors 'self'");
+  const drop = await page.request.put("/api/drops?name=handbuch.pdf", { headers: { origin: new URL(page.url()).origin }, data: makePdf([["Transfer."]]) });
+  const dropped = await page.request.get(`/api/drops/${(await drop.json()).drop.id}/content`);
+  for (const res of [pdf, dropped]) {
+    expect(res.headers()["content-type"]).toBe("application/pdf");
+    expect(res.headers()["x-frame-options"]).toBe("DENY");
+    expect(res.headers()["content-security-policy"]).toBeUndefined();
+  }
   await expect(page.getByTestId("index-status")).toHaveAttribute("data-state", "INDEXED", { timeout: 90_000 });
 });
 

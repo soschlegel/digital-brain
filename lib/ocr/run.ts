@@ -179,7 +179,7 @@ export async function ocrRetryAvailable(f: { name: string; mimeType: string; siz
  */
 export async function retryOcr(actor: Actor, fileId: string): Promise<boolean> {
   const f = await prisma.fileEntry.findUnique({ where: { id: fileId }, select: { id: true, name: true, mimeType: true, size: true, sha256: true, projectId: true, topicId: true, ocr: { select: RESULT_SELECT } } });
-  if (!f) throw new NotFoundError("Datei nicht gefunden.");
+  if (!f) throw new NotFoundError();
   await requireContentRole(actor, { projectId: f.projectId, topicId: f.topicId }, "EDITOR", { changes: true });
   if (await isBeingRead(f.id)) return false;
   if (f.ocr?.sha256 !== f.sha256 || !ocrReadNothing(f.ocr)) throw new ValidationError("Bei dieser Datei ist keine fehlgeschlagene Texterkennung gespeichert.");

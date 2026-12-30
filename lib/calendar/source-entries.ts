@@ -42,7 +42,7 @@ const keySchema = z.string().regex(SUGGESTION_KEY_RE, "Ungültiger Vorschlag.");
 
 async function placeOf(sourceType: CalendarSourceType, sourceId: string) {
   const scope = await getSource(sourceType).scope(sourceId);
-  if (!scope) throw new NotFoundError(sourceType === "FILE" ? "Datei nicht gefunden." : "Link nicht gefunden.");
+  if (!scope) throw new NotFoundError();
   // Links tragen ihr eigenes Archiv (Regel 7b), Dateien nicht.
   return { projectId: scope.projectId, topicId: scope.topicId, archivedAt: scope.archivedAt ?? null };
 }

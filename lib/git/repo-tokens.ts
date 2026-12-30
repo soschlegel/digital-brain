@@ -61,7 +61,7 @@ export type CreateRepoTokenInput = z.input<typeof createRepoTokenInput>;
 
 async function loadRepo(repoId: string): Promise<GitRepoRef & { name: string }> {
   const repo = await prisma.repo.findUnique({ where: { id: id.parse(repoId) }, select: { id: true, projectId: true, topicId: true, kind: true, name: true } });
-  if (!repo) throw new NotFoundError("Repo nicht gefunden.");
+  if (!repo) throw new NotFoundError();
   return repo;
 }
 

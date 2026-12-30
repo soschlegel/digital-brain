@@ -7,7 +7,7 @@
  * Nonce für seine eigenen Skripte) und auf der Antwort an den Browser.
  * API-Routen bekommen keine Seiten-Richtlinie — sie liefern JSON bzw.
  * Downloads, und die Auslieferungsrouten für Dateien setzen ihre eigene
- * (Sandbox; PDF mit `frame-ancestors 'self'`, siehe app/api/files/[fileId]/content/route.ts;
+ * (Sandbox; PDF ohne, siehe app/api/files/[fileId]/content/route.ts;
  * ausgeführtes HTML mit `HTML_PREVIEW_HEADERS` unten).
  *
  * Not-Schalter `CSP_MODE`: `enforce` (Standard), `report-only` (nur

@@ -81,7 +81,7 @@ export type BookmarkTranscriptView = {
 
 async function loadBookmark(bookmarkId: string) {
   const b = await prisma.bookmark.findUnique({ where: { id: idInput.parse(bookmarkId) }, include: { transcript: true } });
-  if (!b) throw new NotFoundError("Link nicht gefunden.");
+  if (!b) throw new NotFoundError();
   return b;
 }
 
