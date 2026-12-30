@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-30.3 — Schneller weiter nach einem Absturz, HTML-Vorschau sicherer in Safari-Technik
+## 2026-12-30.3 — Schneller weiter nach einem Absturz, HTML-Vorschau sicherer in Safari-Technik ([#191](https://github.com/soschlegel/digital-brain/pull/191))
 
 - **Texterkennung und Transkription nach einem Absturz:** Fällt der Server mitten
   in der Arbeit aus, geht es nach dem Neustart meist nach wenigen Sekunden
