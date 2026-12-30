@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-31.1 — „Index neu aufbauen“ liest wirklich alles neu ein
+## 2026-12-31.1 — „Index neu aufbauen“ liest wirklich alles neu ein ([#193](https://github.com/soschlegel/digital-brain/pull/193))
 
 - **Repos:** **Index neu aufbauen** in den Einstellungen eines Repos liest jetzt
   alle Dateien des Standard-Branches neu ein. Bisher ließ es unveränderte Dateien
