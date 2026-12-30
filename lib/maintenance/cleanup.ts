@@ -12,6 +12,7 @@
  *   - Verweise aus Notizen (NoteReference) auf Gelöschtes
  *   - Bare-Repos unter repos/<id>.git ohne Repo-Zeile
  *   - Transfer-Dateien unter drops/<schlüssel> ohne Drop-Zeile
+ *   - Arbeitsdateien hart beendeter Läufe (./work-dirs.ts)
  *   - abgelaufene Teilen-Zwischenablagen unter teilen/ (lib/share)
  *   - erloschene bzw. abgelaufene öffentliche Teilen-Links nach 30 Tagen (lib/shares)
  *   - abgelaufene Upload-Tickets für MCP (lib/content/upload-tickets.ts)
@@ -51,6 +52,7 @@ import { purgeShares } from "@/lib/share/staging";
 import { forgetEndedShareAddresses, purgeEndedPublicShares } from "@/lib/shares/service";
 
 import { checkDataDirOwnership } from "./instance";
+import { removeOrphanWorkDirs } from "./work-dirs";
 
 declare module "@/lib/jobs/types" {
   interface JobPayloads {
@@ -93,6 +95,8 @@ export type CleanupResult =
       chunks: number;
       repoDirs: number;
       dropFiles: number;
+      /** Arbeitsordner und -dateien abgestürzter Läufe (./work-dirs.ts). */
+      workDirs: number;
       /** Abgelaufene „Teilen“-Zwischenablagen (lib/share/staging.ts). */
       shares: number;
       /** Verweise aus Notizen auf nicht mehr vorhandene Ziele. */
@@ -139,6 +143,7 @@ export async function runOrphanCleanup(opts: CleanupOptions = {}): Promise<Clean
   const tmpFiles = await removeStaleTmpFiles(now, opts.tmpMaxAgeMs ?? TMP_MAX_AGE_MS);
   const repoDirs = (await removeOrphanRepoDirs({ minAgeMs: opts.repoMinAgeMs ?? REPO_MIN_AGE_MS, now })).length;
   const dropFiles = await removeOrphanDropFiles(now, orphanMinAge);
+  const workDirs = await removeOrphanWorkDirs(log);
   const shares = await purgeShares({ now: new Date(now) });
   const references = await removeOrphanReferences(new Date(now - orphanMinAge));
   const publicShareAddresses = await forgetEndedShareAddresses(new Date(now));
@@ -153,6 +158,7 @@ export async function runOrphanCleanup(opts: CleanupOptions = {}): Promise<Clean
     chunks: index.chunks,
     repoDirs,
     dropFiles,
+    workDirs,
     shares,
     references,
     publicShares,

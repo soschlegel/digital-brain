@@ -64,7 +64,8 @@ Stack-Variablen getrennt aufbewahren (Passwortmanager).
 Ausnehmen kannst du `${DATA_ROOT}/app/models/` (Whisper-Modelle der
 Transkription, bis rund 0,5 GB je Modell — jederzeit über die
 Administration neu ladbar) und `${DATA_ROOT}/app/transkription/`
-(Arbeitsdateien laufender Transkriptionen). Transkripte selbst liegen in
+und `${DATA_ROOT}/app/texterkennung/` (Arbeitsdateien laufender
+Transkriptionen und Texterkennungen). Transkripte selbst liegen in
 der Datenbank und sind im Dump ([transkription.md](transkription.md)).
 
 ## Export ist keine Sicherung

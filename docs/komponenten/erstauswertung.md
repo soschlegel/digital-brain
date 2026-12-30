@@ -159,7 +159,8 @@ sie sind nicht vorgesehen.
 - **Sicherheit** wie `lib/transcription/tools.ts` (dessen `runTool` genutzt
   wird): nur `spawn` mit fester Argumentliste, Eingabe nur geprüfte Pfade
   unter `DATA_DIR` (`assertDataPath`: Blob bzw. Arbeitsordner
-  `DATA_DIR/texterkennung/<id>-<zufall>`, danach gelöscht), minimale
+  `DATA_DIR/texterkennung/<id>-<zufall>`, danach gelöscht; Reste nach hartem
+  Ende entfernt der [Worker](server-worker-ereignisse.md#worker-worker)), minimale
   Umgebung (plus `OMP_THREAD_LIMIT=1`, `TESSDATA_PREFIX`), nice 19,
   Ausgabe begrenzt (2 MB). An Tesseract geht nur, was mit der Kennung eines
   lesbaren Bildformats beginnt (`hasImageSignature`, `lib/ocr/image.ts`, Issue
@@ -372,8 +373,10 @@ Umlauten): ein- und dreiseitig (LZW, Deflate, JPEG, G4, Big Endian, BigTIFF),
 20 und 23 Seiten bei Grenze 20, leer, zehn kaputte Dateien. Alle lesbaren Seiten
 kamen mit dem richtigen Text an. „Erneut lesen“ nach echtem Zeitlimit las die
 Datei. Nach `docker stop` mitten im Lauf liest der nächste Start sie von vorn;
-nach hartem Ende (`docker kill`) erst, wenn die Sperre des Auftrags nach 30
-Minuten verfällt (hier zurückgestellt).
+nach hartem Ende (`docker kill`) damals erst, wenn die Sperre des Auftrags nach 30
+Minuten verfällt (hier zurückgestellt). Seit Issue #189 geht es beim Neustart
+desselben Containers nach etwa 10 Sekunden weiter; das ist mit dem gebündelten
+Worker und Schein-Programmen auf dem Entwicklungsrechner geprüft, nicht im Image.
 **Messung auf dem Entwicklungsrechner** (Ryzen 7 5800X, ein Thread, wenig Text je
 Seite): 0,4–0,6 s je Seite, 20 Seiten in 8,5–11 s. Auf dem NAS dauert es länger.
 

@@ -260,11 +260,13 @@ Wiederholungsplanung, siehe
 | `NoteReference` | Ziel (Notiz, Datei, Link, Grafik) existiert nicht, Zeile älter als 1 h ([verweise.md](verweise.md)) |
 | `repos/<id>.git` | keine Repo-Zeile, älter als 10 min |
 | `drops/<schlüssel>` | keine Drop-Zeile, älter als 1 h (die Datei liegt kurz vor ihrer Zeile an ihrem Platz) |
+| Arbeitsordner in `texterkennung/`, `transkription/`, `github-sicherung/`, halbe Downloads `models/.*.tmp` | kein laufender Job, der sie angelegt haben kann (`lib/maintenance/work-dirs.ts`, Issue #189). Sie bleiben nur nach einem harten Ende des Workers liegen und enthalten private Inhalte; deshalb ohne Mindestalter und auch bei jedem Start des Workers |
 
 Unbekannte Namen werden nie angefasst. Wettläufe mit Uploads decken
 `tests/db/maintenance.db.test.ts` ab (Inhalt platziert, Zeile noch nicht
 festgeschrieben; gleicher Inhalt parallel neu hochgeladen; laufender Upload
-in `files/tmp`).
+in `files/tmp`), Arbeitsordner `tests/db/worker-crash.db.test.ts`. Wer einen
+Arbeitsordner neu einführt oder umbenennt, zieht `work-dirs.ts` nach.
 
 **Datenordner gehört zur Datenbank:** Zwei Instanzen mit verschiedenen
 Datenbanken auf demselben `DATA_DIR` hielten gegenseitig ihre Dateien für

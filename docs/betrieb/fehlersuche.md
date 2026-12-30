@@ -127,6 +127,7 @@ sonst `PUBLIC_URL`.
 | Sinngemäße Fragen finden zu wenig | Ähnlichkeitsschwelle zu streng für die eigenen Inhalte (Suchseite ohne Einstellung 0,83). | `SEARCH_MIN_SIMILARITY` etwas senken, z. B. `0.80` oder `0.75` — gilt dann für Suchseite und KI-Assistenten. |
 | Unsinn findet auf der Suchseite etwas | `SEARCH_MIN_SIMILARITY` ist niedrig gesetzt. | Variable leeren (Standard 0,83 auf der Suchseite) oder höher setzen. |
 | Spiegel zeigt einen Fehler beim Abholen | Token abgelaufen, Quelle nicht erreichbar oder zu groß. | Fehlermeldung am Repo lesen, Token in den Einstellungen des Spiegels erneuern ([zugangsdaten.md](zugangsdaten.md#7-token-für-spiegel-privater-repositories)). |
+| Texterkennung oder Transkription steht nach einem Absturz des Workers (Stromausfall, `docker kill`) noch auf „läuft“ | Der Auftrag gilt noch als laufend. | Startet derselbe Container neu, geht es nach etwa 10 Sekunden weiter (Log „Aufträge des unerwartet beendeten Vorgängers wieder eingereiht“). Wurde der Container neu erstellt oder war es der letzte Versuch, dauert es bis zu 45 Minuten. |
 | Worker-Log „Datenordner gehört zu einer anderen Datenbank“ | Datenordner und Datenbank stammen nicht aus derselben Installation; der Aufräumlauf ist aus Vorsicht gesperrt. | [sicherung.md](sicherung.md#reihenfolge-und-zusammenpassen). |
 
 ## Zielseiten gespeicherter Links

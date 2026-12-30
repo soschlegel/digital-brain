@@ -9,7 +9,9 @@ import { computeThreadScript, configureComputeThreads, stopEmbedThread } from ".
 import { ensureReferenceBackfill } from "../lib/content/references";
 import { ensureInsightBackfill } from "../lib/insights/backfill";
 import { positiveIntFromEnv } from "../lib/env-number";
+import { requeueOwnOrphans } from "../lib/jobs/orphans";
 import { startPeriodicScheduler } from "../lib/maintenance/periodic";
+import { cleanupWorkDirsAtStart } from "../lib/maintenance/work-dirs";
 import { prisma } from "../lib/prisma";
 
 import { transcriptionConcurrency } from "../lib/transcription/config";
@@ -21,6 +23,18 @@ import { DEFAULT_POLL_MS, startWorker } from "./runner";
 // Ereignisschleife bleibt frei, andere Jobs laufen weiter. Das Skript liegt
 // neben diesem Einstieg (dist/compute-thread.js bzw. die TS-Quelle).
 configureComputeThreads({ script: computeThreadScript(import.meta.url) });
+
+// Folgen eines harten Endes beseitigen (Issue #189), bevor dieser Prozess
+// selbst Jobs holt: erst die Aufträge des Vorgängers, dann ihre Arbeitsdateien.
+// Scheitert es, holen die 30-Minuten-Frist und der Aufräumlauf es nach.
+try {
+  const requeued = await requeueOwnOrphans();
+  if (requeued) console.log(`[worker] Aufträge des unerwartet beendeten Vorgängers wieder eingereiht: ${requeued}`);
+  const removed = await cleanupWorkDirsAtStart((m) => console.log(`[worker] ${m}`));
+  if (removed) console.log(`[worker] Liegengebliebene Arbeitsordner entfernt: ${removed}`);
+} catch (err) {
+  console.error("[worker] Aufräumen beim Start fehlgeschlagen:", err);
+}
 
 // Leer (vom Stack als `${VAR:-}` durchgereicht) oder Unsinn = Standard.
 const pollMs = positiveIntFromEnv(process.env.WORKER_POLL_MS, DEFAULT_POLL_MS);

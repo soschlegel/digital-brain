@@ -7,6 +7,22 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-30.3 — Schneller weiter nach einem Absturz, HTML-Vorschau sicherer in Safari-Technik ([#191](https://github.com/soschlegel/digital-brain/pull/191))
+
+- **Texterkennung und Transkription nach einem Absturz:** Fällt der Server mitten
+  in der Arbeit aus, geht es nach dem Neustart meist nach wenigen Sekunden
+  weiter. Bisher stand der Auftrag bis zu 45 Minuten auf „läuft“.
+- **Datenschutz:** Zwischendateien aus einem abgebrochenen Lauf, zum Beispiel
+  Bilder der Seiten eines eingescannten Dokuments, löscht die App jetzt beim
+  nächsten Start. Bisher konnten sie auf dem Server liegen bleiben.
+- Für den Betrieb: Der Worker räumt beim Start die Ordner `texterkennung/`,
+  `transkription/` und `github-sicherung/` sowie halb geladene Whisper-Modelle auf,
+  auch Reste aus früheren Abstürzen. Einzustellen ist nichts.
+- **Sicherheit:** Eine HTML-Datei in der Vorschau konnte in Browsern auf
+  WebKit-Basis (die Technik von Safari) Adressen der App mit deiner Anmeldung
+  aufrufen. Lesen oder anzeigen konnte sie die Antwort nicht. Solche Aufrufe
+  gelten jetzt in jedem aktuellen Browser als nicht angemeldet.
+
 ## 2026-12-30.2 — Einheitliche Meldung „Nicht gefunden“, sicherere Texterkennung ([#188](https://github.com/soschlegel/digital-brain/pull/188))
 
 - **Kein Rückschluss auf Fremdes:** Fehlt ein Inhalt oder darfst du ihn nicht sehen,

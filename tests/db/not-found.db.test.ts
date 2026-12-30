@@ -7,7 +7,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Actor } from "@/lib/access/types";
 
@@ -30,6 +30,8 @@ import { refetchBookmark } from "@/lib/bookmarks/fetch";
 import { createBookmark, deleteBookmark, getBookmark, moveBookmark } from "@/lib/bookmarks/service";
 import { getBookmarkTranscript } from "@/lib/bookmarks/transcript";
 import { clearCalendarEntry } from "@/lib/calendar/entries";
+import { CALENDAR_ENABLED_KEY } from "@/lib/calendar/google/config";
+import { insertGoogleEvent, insertGoogleEventForSource } from "@/lib/calendar/google/service";
 import { clearSourceCalendarEntry } from "@/lib/calendar/source-entries";
 import { setEntryArchived } from "@/lib/content/archive";
 import { createFile, getFile, moveFile, openFileContent } from "@/lib/content/files";
@@ -44,6 +46,9 @@ import { getAiSuggestions } from "@/lib/llm/suggest";
 import { getSourceSummary } from "@/lib/llm/summary";
 import { readFileWithAi } from "@/lib/llm/vision";
 import { retryOcr } from "@/lib/ocr/run";
+import { mailRef } from "@/lib/mail/folders";
+import { importMail } from "@/lib/mail/import";
+import { MAIL_INBOX_ENABLED_KEY } from "@/lib/mail/settings";
 import { prisma } from "@/lib/prisma";
 import { deleteTopic, setProjectMember, setTopicMember, updateTopic } from "@/lib/projects/service";
 import { getIndexStatus } from "@/lib/rag/indexing";
@@ -226,6 +231,41 @@ describe.skipIf(!hasTestDb)("Unbekannt und unsichtbar antworten gleich", () => {
       expect(await failure(move(UNKNOWN))).toEqual(hidden);
       expect(await failure(move(foreign))).toEqual(hidden);
     }
+  });
+
+  describe("Wege hinter einem instanzweiten Schalter", () => {
+    const enable = (key: string) => prisma.instanceSetting.upsert({ where: { key }, create: { key, value: true }, update: { value: true } });
+    afterEach(async () => {
+      vi.unstubAllEnvs();
+      await prisma.instanceSetting.deleteMany({ where: { key: { in: [MAIL_INBOX_ENABLED_KEY, CALENDAR_ENABLED_KEY] } } });
+    });
+
+    /** Verborgen wie unbekannt; `reached` ist die Meldung, die erst hinter der Rechteprüfung kommt (Gegenprobe mit dem Eigentümer). */
+    async function expectSame(run: (actor: Actor, id: string) => Promise<unknown>, id: string, reached: string) {
+      for (const { actor } of [stranger, editor]) {
+        const hidden = await failure(run(actor, id));
+        expect(hidden.status).toBe(404);
+        expect(hidden).toEqual(await failure(run(actor, UNKNOWN)));
+      }
+      expect((await failure(run(owner, id))).text).toContain(reached);
+    }
+
+    it("Mail an bestehende Notiz anhängen", async () => {
+      await enable(MAIL_INBOX_ENABLED_KEY);
+      const ref = mailRef("postfach", "Brain", "1", 1);
+      await expectSame((a, noteId) => importMail(a, { ref, mode: "append", noteId }), ids.note, "Dieses Postfach gibt es nicht.");
+    });
+
+    it("Google-Termin aus Notiz, Datei und Link eintragen", async () => {
+      await enable(CALENDAR_ENABLED_KEY);
+      // Schaltet Weg 2 frei; angerufen wird dort nichts, vorher fehlt der Zielkalender.
+      vi.stubEnv("GOOGLE_CALENDAR_TEST_BASE_URL", "http://127.0.0.1:9");
+      const entry = { key: `text:${"a".repeat(16)}`, event: { title: "Termin", date: "2030-01-01", allDay: true } };
+      const reached = "kein Zielkalender gewählt";
+      await expectSame((a, noteId) => insertGoogleEvent(a, { noteId, ...entry }), ids.note, reached);
+      await expectSame((a, sourceId) => insertGoogleEventForSource(a, { sourceType: "FILE", sourceId, ...entry }), ids.file, reached);
+      await expectSame((a, sourceId) => insertGoogleEventForSource(a, { sourceType: "BOOKMARK", sourceId, ...entry }), ids.link, reached);
+    });
   });
 
   it("wer lesen darf, erfährt weiter, was fehlt; wer das Topic sieht, bekommt 403", async () => {

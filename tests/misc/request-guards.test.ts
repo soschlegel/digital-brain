@@ -22,7 +22,7 @@ import {
   ValidationError,
 } from "@/lib/errors";
 import { declaresMoreThan, readBodyLimited, readJsonLimited } from "@/lib/http/body";
-import { assertNoForeignOrigin, assertPublicFormOrigin, assertSameOrigin, assertSameOriginJson, rejectCrossSite } from "@/lib/http/origin";
+import { assertNoForeignOrigin, assertPublicFormOrigin, assertSameOrigin, assertSameOriginJson, dropCookiesInForeignFrame, rejectCrossSite } from "@/lib/http/origin";
 import { publicOrigin, relativeRedirect } from "@/lib/http/relative-redirect";
 import { apiError } from "@/lib/http/response";
 
@@ -242,5 +242,20 @@ describe("publicOrigin", () => {
   it("ungültige Host-Angabe → Lauschadresse der Anfrage", () => {
     vi.stubEnv("AUTH_URL", "");
     expect(publicOrigin(nr({ host: "evil.example/@x" }))).toBe("http://0.0.0.0:3000");
+  });
+});
+
+describe("dropCookiesInForeignFrame", () => {
+  it.each([
+    ["cross-site", "iframe", false],
+    ["cross-site", "embed", false],
+    ["same-origin", "iframe", true], // Vorschau auf der Dateiseite
+    ["cross-site", "document", true], // Link von außen: wie SameSite=Lax
+    ["cross-site", "empty", true],
+    [undefined, undefined, true], // ältere Browser, curl
+  ])("Sec-Fetch-Site %s, -Dest %s: Cookie bleibt = %s", (site, dest, kept) => {
+    const headers = { cookie: "a=1", "sec-fetch-site": site, "sec-fetch-dest": dest };
+    dropCookiesInForeignFrame(headers);
+    expect(headers.cookie).toBe(kept ? "a=1" : undefined);
   });
 });

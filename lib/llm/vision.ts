@@ -272,6 +272,7 @@ export async function runVisionJob(
   const wanted = pagesToRead(isPdf, pages, hasList || known === null ? max : Math.min(max, known));
   const total = !isPdf ? 1 : hasList ? Math.max(wanted.length, payload.pagesTotal ?? pages!.length) : known;
   const deadline = Date.now() + VISION_TIMEOUT_MS;
+  // Name wie in lib/maintenance/work-dirs.ts erwartet.
   const work = path.join(dataPath("texterkennung"), `${f.id}-ki-${randomUUID()}`);
   await mkdir(work, { recursive: true });
   const found: OcrPage[] = [];

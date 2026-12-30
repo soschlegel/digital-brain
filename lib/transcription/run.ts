@@ -22,7 +22,7 @@
  * Auftrag zurück in die Warteschlange.
  */
 import { randomBytes } from "node:crypto";
-import { mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 
 import { Prisma, type Transcript } from "@/lib/generated/prisma/client";
@@ -67,20 +67,8 @@ class Canceled extends Error {}
 /** Fehler, die am Auftrag liegen (kein Wiederholen) — Meldung für die Oberfläche. */
 class TranscriptionFailure extends Error {}
 
-const LEFTOVER_MS = 24 * 3600_000;
-
 /** Annahme für Aufnahmen ohne Längenangabe (Obergrenze für Umwandlung und Zeitlimit des Server-Wegs). */
 const UNKNOWN_DURATION_SECONDS = 30 * 60;
-
-/** Arbeitsordner älterer, abgebrochener Läufe (Absturz) entfernen. */
-async function cleanupLeftovers(root: string): Promise<void> {
-  const entries = await readdir(root).catch(() => [] as string[]);
-  for (const e of entries) {
-    const p = path.join(root, e);
-    const s = await stat(p).catch(() => null);
-    if (s && Date.now() - s.mtimeMs > LEFTOVER_MS) await rm(p, { recursive: true, force: true }).catch(() => undefined);
-  }
-}
 
 async function update(id: string, data: Prisma.TranscriptUpdateManyMutationInput, onlyOpen = true): Promise<boolean> {
   const res = await prisma.transcript.updateMany({ where: { id, ...(onlyOpen ? { state: { in: ["QUEUED", "RUNNING", "WAITING"] } } : {}) }, data });
@@ -141,10 +129,8 @@ export async function runTranscriptionJob(payload: { transcriptId: string }, opt
     ? setInterval(() => void prisma.job.updateMany({ where: { id: opts.jobId!, status: "RUNNING" }, data: { lockedAt: new Date() } }).catch(() => undefined), 60_000)
     : null;
 
-  const root = dataPath("transkription");
-  await mkdir(root, { recursive: true });
-  await cleanupLeftovers(root);
-  const work = path.join(root, `${t.id}-${randomBytes(4).toString("hex")}`);
+  // Reste nach einem Absturz räumt lib/maintenance/work-dirs.ts weg (kennt diesen Namen).
+  const work = path.join(dataPath("transkription"), `${t.id}-${randomBytes(4).toString("hex")}`);
   await mkdir(work, { recursive: true });
 
   await update(t.id, { state: "RUNNING", startedAt: new Date(), progress: 0, error: null });
