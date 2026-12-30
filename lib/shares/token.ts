@@ -118,6 +118,40 @@ export function verifyShareAccess(value: string | undefined | null, share: { id:
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
+// ── Vorschau-Ticket ────────────────────────────────────────────────────────
+
+/** So lange gilt ein Ticket — es wird sofort über eine Weiterleitung eingelöst. */
+export const SHARE_PREVIEW_TTL_MS = 60_000;
+
+function previewSignature(shareId: string, fileId: string, expires: number): string {
+  // Eigener Vorsatz: ein Zugangs-Cookie ist kein Ticket und umgekehrt.
+  return createHmac("sha256", accessKey()).update(`preview-v1\0${shareId}\0${fileId}\0${expires}`).digest("base64url");
+}
+
+/**
+ * Kurzlebige Adresse der HTML-Vorschau eines Teilen-Links: `v1.<shareId>.<dateiId>.<ablauf>.<hmac>`.
+ * Nicht vertrauenswürdiges HTML kann seine eigene Adresse lesen; stünde dort das
+ * Token, hätte es damit den ganzen Link. Das Ticket öffnet nur diese eine Datei
+ * — die das HTML ohnehin selbst ist.
+ */
+export function signSharePreview(shareId: string, fileId: string, now = Date.now()): string {
+  const expires = now + SHARE_PREVIEW_TTL_MS;
+  return `v1.${shareId}.${fileId}.${expires}.${previewSignature(shareId, fileId, expires)}`;
+}
+
+/** Freigabe und Datei eines echten, nicht abgelaufenen Tickets — sonst null (ohne Datenbank). */
+export function readSharePreview(ticket: string, now = Date.now()): { shareId: string; fileId: string } | null {
+  if (ticket.length > 400) return null;
+  const parts = ticket.split(".");
+  if (parts.length !== 5 || parts[0] !== "v1") return null;
+  const [, shareId, fileId, until, signature] = parts;
+  const expires = Number(until);
+  if (!Number.isSafeInteger(expires) || expires <= now) return null;
+  const expected = Buffer.from(previewSignature(shareId, fileId, expires));
+  const actual = Buffer.from(signature);
+  return actual.length === expected.length && timingSafeEqual(actual, expected) ? { shareId, fileId } : null;
+}
+
 // ── Gültigkeit ─────────────────────────────────────────────────────────────
 
 /** Auswahl beim Anlegen; Vorgabe 7 Tage. */

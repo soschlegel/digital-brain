@@ -457,7 +457,9 @@ Pfade werden nie aus Nutzereingaben gebildet. Ändern und Löschen von
 Inhalten braucht `EDITOR` (Löschen ist hier keine Verwaltung). Uploads
 laufen als Datenstrom (`PUT /api/files`, Limit `MAX_UPLOAD_BYTES`);
 ausgeliefert wird inline nur Harmloses (Rasterbilder, PDF, Text als
-`text/plain`), sonst als Download. Details:
+`text/plain`), sonst als Download. HTML läuft nur auf Knopfdruck in einem
+abgeschotteten Rahmen ohne Netz
+([komponenten/sicherheit.md](komponenten/sicherheit.md#html-vorschau)). Details:
 [komponenten/notizen.md](komponenten/notizen.md),
 [komponenten/dateien.md](komponenten/dateien.md).
 

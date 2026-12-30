@@ -28,7 +28,7 @@ Eine Besonderheit ist der Ordner **Notizen-Anhänge**. Dort landen Bilder und Da
 
 In der Liste siehst du Name, Größe, Version und Datum der letzten Änderung. Solange die App eine neue Datei noch einliest, steht daneben **wird für die Suche vorbereitet**; ist sie fertig, verschwindet der Hinweis. **nicht durchsuchbar** heißt: Die App kann keinen Text darin lesen (zum Beispiel bei Fotos ohne Schrift). Ein Klick auf den Namen öffnet die Datei. Oben stehen die Knöpfe, darunter Name und Stand, dann gleich die Vorschau. Dort gibt es:
 
-- **Vorschau:** Texte, Markdown, Quellcode, Bilder und PDFs siehst du direkt, Audio und Video spielt ein Player ab. Ein Klick auf ein Bild zeigt es bildschirmfüllend (siehe [Bilder groß ansehen](05-notizen.md#bilder-gross-ansehen)). Markdown erscheint wie eine Notiz. PDFs zeigt der eingebaute Betrachter (siehe [PDFs ansehen](#pdfs-ansehen)). Für andere Dateitypen gibt es keine Vorschau, auch nicht für TIFF-Bilder; deren Text liest die App trotzdem.
+- **Vorschau:** Texte, Markdown, Quellcode, Bilder und PDFs siehst du direkt, Audio und Video spielt ein Player ab. Ein Klick auf ein Bild zeigt es bildschirmfüllend (siehe [Bilder groß ansehen](05-notizen.md#bilder-gross-ansehen)). Markdown erscheint wie eine Notiz. PDFs zeigt der eingebaute Betrachter (siehe [PDFs ansehen](#pdfs-ansehen)). HTML-Dateien erscheinen als Quelltext und lassen sich auf Wunsch starten (siehe [HTML-Dateien ausprobieren](#html-dateien-ausprobieren)). Für andere Dateitypen gibt es keine Vorschau, auch nicht für TIFF-Bilder; deren Text liest die App trotzdem.
 - **Herunterladen** (Knopf oben, am Handy nur ein Pfeil nach unten): Holt die Datei auf dein Gerät.
 - **Versionen:** Jede frühere Fassung bleibt erhalten und ist einzeln herunterladbar. Mit **Ansehen** zeigt die Vorschau eine ältere Fassung, **Zur aktuellen Version** führt zurück. Die Liste zeigt die neuesten 200 Versionen; hat eine Datei mehr, steht darunter ein Hinweis, dass ältere nicht aufgeführt sind. Erhalten bleiben sie trotzdem.
 - **Neue Version** (Knopf oben): Klappt ein Feld auf. Dort ziehst du die neue Fassung hinein oder drückst auf **Neue Fassung wählen**. Der Name bleibt, die alte Fassung wird zur früheren Version. Ist das Topic öffentlich geteilt, steht dort ein Hinweis: Besucher mit dem Link bekommen dann die neue Fassung.
@@ -58,6 +58,20 @@ Ist eine Datei kein gültiges PDF oder beschädigt, sagt der Betrachter das. Bei
 
 PDFs in der Transfer-Ablage siehst du mit **Ansehen** im selben Betrachter, PDFs in einem Repo direkt auf der Seite der Datei.
 
+## HTML-Dateien ausprobieren
+
+Eine HTML-Datei, zum Beispiel eine klickbare Animation, siehst du zuerst als Quelltext. Drück darüber auf **Vorschau**, dann läuft sie direkt auf der Seite und du kannst sie bedienen. Von selbst startet sie nie.
+
+- **Vollbild** nutzt den ganzen Bildschirm. **Vollbild beenden** oder die Taste Esc bringt dich zurück.
+- **Quelltext** beendet die Vorschau. Drückst du danach wieder auf **Vorschau**, fängt die Datei von vorn an.
+- Auch ältere Fassungen kannst du so ansehen: erst unter **Versionen** auf **Ansehen**, dann auf **Vorschau**.
+
+Die Datei läuft abgeschottet: Sie kommt nicht an deine Notizen, Dateien oder deine Anmeldung und lädt nichts aus dem Internet. Deshalb funktioniert nur, was in der Datei selbst steckt. Bilder, Schriften oder Programmteile von anderen Webseiten fehlen, und Formulare, neue Fenster und Meldungsfenster gehen nicht.
+
+> **Vorsicht:** Gib in einer Vorschau nie ein Passwort ein. Digital Brain fragt dort nie danach.
+
+Ist die Datei größer als 5 MB, gibt es nur den Quelltext. Lade sie dann herunter und öffne sie auf deinem Gerät, aber nur, wenn du weißt, woher sie kommt: Dort läuft sie nicht abgeschottet.
+
 ## Audio und Video
 
 Audio- und Videodateien spielt der eingebaute Player auf der Seite der Datei ab. Darunter steht der Abschnitt **Transkript**: Mit **Transkribieren** schreibt die App mit, was gesprochen wird. Danach findet die Suche die Aufnahme über jedes Wort, und Zeitmarken springen an die Stelle im Player. In der Liste steht dann **Transkript vorhanden**. Alles dazu unter [Audio und Video](22-audio-und-video.md).
@@ -76,6 +90,7 @@ Bilder, die du direkt in eine Notiz einfügst, landen im Ordner **Notizen-Anhän
 
 ## Typische Stolpersteine
 
+- **„Die Vorschau meiner HTML-Datei bleibt leer oder sieht falsch aus.“** Wahrscheinlich lädt die Datei etwas aus dem Internet nach. Das ist in der Vorschau gesperrt (siehe [HTML-Dateien ausprobieren](#html-dateien-ausprobieren)).
 - **„Das Hochladen bricht ab.“** Die Datei ist größer als erlaubt, oder die Verbindung war weg. Steht keine verständliche Meldung da, sag dem Betreiber Bescheid. Meist ist eine Grenze auf dem Server zu klein.
 - **„Ich finde den neuen Ordner nicht mehr.“** Ein Ordner bleibt erst bestehen, wenn eine Datei darin liegt.
 - **„Die Suche findet den Text im Scan oder Foto nicht.“** Solche Dateien liest die [Texterkennung](23-erstauswertung.md#texterkennung). Woran es hängt, steht auf der Datei unter **Erstauswertung**:

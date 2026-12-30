@@ -21,6 +21,7 @@ bei ihren Bereichen:
 | Begrenzungen (Anmeldung, Suche, Uploads, Fehlversuche bei Git und MCP), Client-Adresse nach `TRUST_PROXY` | [betrieb.md](betrieb.md#begrenzungen-und-client-adresse), [../betrieb/reverse-proxy.md](../betrieb/reverse-proxy.md#trust_proxy) |
 | Markdown ohne rohes HTML, rehype-sanitize; Mermaid nur als Bild | [notizen.md](notizen.md), [grafiken.md](grafiken.md) |
 | Auslieferung von Dateien: nur Harmloses inline, eigene CSP mit `sandbox` | [dateien.md](dateien.md) |
+| HTML-Dateien ausführen: nur nach Klick, im Rahmen ohne eigene Herkunft und ohne Netz | [unten](#html-vorschau) |
 | Git nur mit Argumentlisten, Spiegel nur `https://` zu öffentlichen Adressen | [git.md](git.md) |
 | Links: Abruf der Zielseiten nur eingeschaltet, nur öffentliche Adressen (SSRF-Schutz), Seitentext nie als HTML | [unten](#ausgehende-abrufe-von-zielseiten), [links.md](links.md#zielseiten-abrufen) |
 | MCP: Origin-Prüfung, Daten-Markierungen gegen Prompt-Injection, kein Löschen | [mcp.md](mcp.md) |
@@ -44,8 +45,8 @@ Antwort an den Browser. Ohne Sitzung erreichbar sind nur `/login`,
 [mobil-pwa.md](mobil-pwa.md)), die Rechtstexte und — eng — die Seite
 öffentlicher Teilen-Links `/s/<token>` samt den Einträgen eines geteilten
 Topics `/s/<token>/eintrag/<art>/<id>` (die Unterpfade
-`…/datei/<id>` und `…/zugang` sind Route-Handler mit eigenen Kopfzeilen und
-laufen am Proxy vorbei, siehe [unten](#öffentliche-teilen-links)). Dazu:
+`…/datei/<id>`, `…/vorschau/<id>` und `…/zugang` sowie `/s/vorschau/<ticket>`
+sind Route-Handler mit eigenen Kopfzeilen und laufen am Proxy vorbei, siehe [unten](#öffentliche-teilen-links)). Dazu:
 
 - `Strict-Transport-Security: max-age=31536000` — nur wenn `AUTH_URL`
   (`PUBLIC_URL`) mit `https://` beginnt (sonst sperrte sich eine
@@ -76,7 +77,7 @@ Richtlinie (Produktion):
 | `connect-src` | `'self' ws(s)://<host> data: blob:` | Route-Handler, WebSocket `/api/ws` (ausdrücklich für ältere Safari), Excalidraw lädt Bilder aus Data-/Blob-URLs |
 | `worker-src` | `'self' blob:` | Excalidraw-Worker; pdf.js-Worker (`/api/pdfjs/…`); Service Worker `/sw.js` (PWA) |
 | `manifest-src` | `'self'` | Web-App-Manifest |
-| `frame-src` | `'self'` | früher PDF-Vorschau im `<iframe>`; seit dem PDF-Betrachter (pdf.js) bettet die App nichts mehr ein — bewusst unverändert gelassen |
+| `frame-src` | `'self'` | [HTML-Vorschau](#html-vorschau). **Nie um fremde Adressen erweitern:** Nur das hindert das HTML daran, seinen Rahmen nach außen zu lenken |
 | `object-src`, `base-uri` | `'none'` | |
 | `form-action` | `'self'` + github.com, accounts.google.com | Server Actions, OAuth-Weiterleitung ohne JS |
 | `frame-ancestors` | `'none'` | nicht einbettbar |
@@ -108,6 +109,61 @@ keine Verstöße ([dateien.md](dateien.md)).
 setzen eigene CSP (`sandbox`, PDF `frame-ancestors 'self'`), siehe
 [dateien.md](dateien.md).
 
+## HTML-Vorschau
+
+Hochgeladenes HTML gilt immer als nicht vertrauenswürdig, egal wer es
+hochgeladen hat. Ausgeführt wird es nur auf Knopfdruck
+([dateien.md](dateien.md#html-vorschau)) und nur so:
+
+| Schicht | Wirkung |
+|---|---|
+| `<iframe sandbox="allow-scripts" allow="" referrerpolicy="no-referrer">` | eigene, undurchsichtige Herkunft (`null`): kein Zugriff auf Cookies, Speicher und Seite der App; keine Fenster, Formulare, Downloads, Umlenken der Hauptseite; keine Browser-Funktionen (Kamera, Vollbild …) |
+| `sandbox allow-scripts` auch in der Kopfzeile | dasselbe, wenn jemand die Adresse direkt öffnet |
+| `default-src 'none'`, erlaubt nur Inline-Skript und -Stil, `data:`/`blob:` für Bilder und Medien, `data:` für Schriften | keine Anfragen, weder an die App noch nach außen |
+| `frame-src 'self'` der **umgebenden Seite** | Der Rahmen lässt sich nicht auf eine fremde Adresse lenken. Die Richtlinie des HTML selbst kann das nicht verhindern. Deshalb fehlt der Knopf, wenn `CSP_MODE` nicht `enforce` ist |
+| `X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'` | nur die App bettet ein (überschreibt das globale `DENY`) |
+| keine postMessage-Schnittstelle, nichts in der Adresse außer Datei-Id und Fassung | das HTML erfährt nichts über Person oder Sitzung |
+| `private, no-store`; der Service Worker fasst `/api/` nicht an und speichert Navigationen nie | keine Kopie bleibt liegen |
+
+Die Werte stehen an einer Stelle: `HTML_PREVIEW_HEADERS` in `lib/csp.ts`. Nur
+`X-Frame-Options` und `Referrer-Policy` wiederholt `next.config.mjs` für diese
+Adressen, weil Next seine globalen Kopfzeilen nicht durch die eines Route-Handlers
+ersetzt (ein Test hält beide gleich). Nie
+`allow-same-origin` ergänzen: Zusammen mit `allow-scripts` hebt es die
+Abschottung ganz auf.
+
+**Rahmen auf eine Adresse der App lenken** erlaubt `frame-src 'self'`. Es bringt
+nichts: Seiten der App lassen sich nicht einbetten (`frame-ancestors 'none'`),
+und weil die Navigation von einer fremden Herkunft (`null`) ausgeht, schickt der
+Browser das Sitzungs-Cookie (`SameSite=Lax`) nicht mit; `/api/…` antwortet 401.
+Lesen könnte das HTML die Antwort ohnehin nicht, es ist dann schon ersetzt.
+
+**Teilen-Links: kein Token im Rahmen.** Das HTML kann seine eigene Adresse lesen
+(`location.href`). Stünde dort `/s/<token>/…`, hätte es den ganzen Link, bei
+einem geteilten Topic also alles darin. Hinausschicken ließe es sich über die
+Lücken unten oder, direkt geöffnet, durch Weiterleiten des eigenen Fensters.
+`/s/<token>/vorschau/<id>` prüft deshalb nur (wie die Dateiroute, samt Passwort)
+und leitet auf `/s/vorschau/<ticket>` weiter. Das Ticket ist signiert (HMAC,
+Schlüssel wie das Zugangs-Cookie), gilt eine Minute und nur für diese Datei; beim
+Einlösen gelten Widerruf, Ablauf, Schalter und Reichweite des Links noch einmal.
+Wer es abfängt, bekommt nur die Datei, die er schon hat. Es enthält die internen
+Ids von Freigabe und Datei, die allein nichts öffnen.
+
+**Bekannte Grenzen:**
+
+- Die CSP deckt nicht jeden Kanal ab: WebRTC und das Vorab-Auflösen von Namen
+  (DNS-Prefetch, Preconnect) können je nach Browser trotzdem nach außen gehen.
+  Mitgeben kann das HTML dabei nur, was es kennt: seinen eigenen Inhalt, seine
+  Adresse und was jemand in die Vorschau eintippt.
+- Direkt geöffnet (nicht im Rahmen) kann das HTML das eigene Fenster auf eine
+  fremde Adresse weiterleiten. Das verhindert keine Kopfzeile. Die App verlinkt
+  die Adresse deshalb nirgends.
+- Das HTML kann eine Anmeldung nachahmen. Dagegen hilft nur, dass die Leiste mit
+  „Läuft abgeschottet“ auch im Vollbild stehen bleibt.
+- Endlosschleifen: Chromium rechnet solche Rahmen am Desktop in einem eigenen
+  Prozess, in anderen Browsern kann der Tab stehen bleiben.
+- Geprüft wird nur mit Chromium.
+
 ## Schalter
 - `CSP_MODE` = `enforce` (Standard) | `report-only` | `off` — Not-Schalter
   ohne neues Image.
@@ -121,6 +177,8 @@ setzen eigene CSP (`sandbox`, PDF `frame-ancestors 'self'`), siehe
 `tests/misc/csp.test.ts` (Richtlinie, Host-Prüfung, Modus, HSTS, Berichte),
 `tests/misc/bookmark-fetch.test.ts` (SSRF-Prüfung des Link-Abrufs, siehe
 [links.md](links.md#zielseiten-abrufen)),
+`tests/db/html-preview.db.test.ts` und `e2e/html-vorschau.spec.ts` (HTML-Vorschau,
+Angriffsdatei im Rahmen und direkt geöffnet),
 `e2e/sicherheit.spec.ts` (Kopfzeilen, neue Nonce je Antwort, keine
 Richtlinie an der API, eingeschleustes Inline-Ereignis wird blockiert) und
 der E2E-Gesamtlauf mit Auswertung aller gemeldeten Verstöße.
@@ -339,6 +397,8 @@ Für die Kopfzeilen gilt:
 - `/s/<token>/datei/<id>`: Rasterbilder (mit `?abspielen=1` auch Ton und
   Video) inline mit `default-src 'none'; … sandbox`, alles andere als Download
   `application/octet-stream`; `nosniff`, `private, no-store`, `no-referrer`.
+- `/s/<token>/vorschau/<id>`: Weiterleitung 303 auf `/s/vorschau/<ticket>`, dort
+  HTML mit den Kopfzeilen der [HTML-Vorschau](#html-vorschau).
 - `/s/<token>/zugang`: nur POST, gleiche Herkunft, Weiterleitung 303 ohne
   Inhalt.
 - Kein Service Worker auf `/s/`, kein Link zur Anmeldung, keine Inhalte

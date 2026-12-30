@@ -124,6 +124,7 @@ Anmeldung** aus dem Internet erreichbar, sobald die Instanz es ist:
 | `/s/<token>/zugang` | Passwortformular (POST) |
 | `/s/<token>/eintrag/<art>/<id>` | einzelner Eintrag eines geteilten Topics |
 | `/s/<token>/datei/<id>` | geteilte Datei bzw. Bilder und Anhänge |
+| `/s/<token>/vorschau/<id>`, `/s/vorschau/<ticket>` | Vorschau einer geteilten HTML-Datei |
 
 Der Proxy braucht dafür **keine eigene Regel** — wer die App ins Internet
 stellt, stellt auch diese Seiten hinein. Wer die App bewusst nur im eigenen

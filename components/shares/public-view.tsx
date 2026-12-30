@@ -11,6 +11,7 @@ import { PublicExcalidraw } from "@/components/diagrams/public-excalidraw";
 import { formatDateTime } from "@/components/labels";
 import { Markdown } from "@/components/content/markdown";
 import { MermaidBlock } from "@/components/content/mermaid-block";
+import { HtmlPreview } from "@/components/content/html-preview";
 import { PdfViewer } from "@/components/content/pdf-viewer";
 import { CodeView } from "@/components/git/code-view";
 import { KindIcon } from "@/components/shell/kind-icon";
@@ -19,12 +20,13 @@ import { Pager } from "@/components/ui/pager";
 import { RowList } from "@/components/ui/rows";
 import { descriptionRepeatsTitle } from "@/lib/bookmarks/title";
 import { bookmarkHost } from "@/lib/bookmarks/url";
+import { HTML_PREVIEW_MAX_BYTES, htmlPreviewOffer } from "@/lib/content/html-preview";
 import { fileKind, inlineContentType } from "@/lib/content/mime";
 import { formatBytes } from "@/lib/format-bytes";
 import type { ListPage } from "@/lib/pages";
 import type { PublicEntryType } from "@/lib/shares/kinds";
 import type { PublicBookmark, PublicDiagram, PublicFile, PublicNote, PublicTopic, PublicTopicContents } from "@/lib/shares/public";
-import { publicEntryHref, publicFileHref, publicScene, publicUrlResolver, type PublicFileKind } from "@/lib/shares/render";
+import { publicEntryHref, publicFileHref, publicPreviewHref, publicScene, publicUrlResolver, type PublicFileKind } from "@/lib/shares/render";
 
 import { PublicShareFrame, type PublicBack } from "./public-frame";
 
@@ -99,8 +101,8 @@ export function PublicNoteView({
 /**
  * Geteilte Datei: Vorschau nach denselben Regeln wie in der App (Bild, PDF im
  * eigenen Betrachter, Ton/Video, Text), sonst nur „Herunterladen“. HTML und
- * SVG erscheinen als Quelltext, nie ausgeführt. `text`: Inhalt der Textarten,
- * null = keiner (Binärdaten).
+ * SVG erscheinen als Quelltext; HTML läuft erst nach Klick auf „Vorschau“ und
+ * nur abgeschottet. `text`: Inhalt der Textarten, null = keiner (Binärdaten).
  */
 export function PublicFileView({
   token,
@@ -154,6 +156,14 @@ export function PublicFileView({
         {text.truncated && <p className="text-xs text-muted">Vorschau gekürzt. Die ganze Datei bekommst du mit „Herunterladen“.</p>}
       </div>
     );
+    const html = htmlPreviewOffer(file);
+    if (html !== "none") {
+      preview = (
+        <HtmlPreview src={html === "ok" ? publicPreviewHref(token, file.id) : null} fileName={file.name} limit={formatBytes(HTML_PREVIEW_MAX_BYTES)}>
+          {preview}
+        </HtmlPreview>
+      );
+    }
   }
   return (
     <PublicShareFrame wide={kind === "pdf" || kind === "code" || kind === "video"} back={back}>

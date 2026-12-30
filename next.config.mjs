@@ -41,6 +41,16 @@ const nextConfig = {
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       },
+      // HTML-Vorschau: im Rahmen der eigenen Seite, ohne Referrer. Muss hier stehen,
+      // weil Next die Werte von oben nicht durch die eines Route-Handlers ersetzt;
+      // gleich mit HTML_PREVIEW_HEADERS in lib/csp.ts (tests/misc/next-config.test.ts).
+      ...["/api/files/:fileId/vorschau", "/s/:token/vorschau/:fileId", "/s/vorschau/:ticket"].map((source) => ({
+        source,
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      })),
     ];
   },
 };

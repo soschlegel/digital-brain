@@ -7,7 +7,8 @@
  * Nonce für seine eigenen Skripte) und auf der Antwort an den Browser.
  * API-Routen bekommen keine Seiten-Richtlinie — sie liefern JSON bzw.
  * Downloads, und die Auslieferungsrouten für Dateien setzen ihre eigene
- * (Sandbox; PDF mit `frame-ancestors 'self'`, siehe app/api/files/[fileId]/content/route.ts).
+ * (Sandbox; PDF mit `frame-ancestors 'self'`, siehe app/api/files/[fileId]/content/route.ts;
+ * ausgeführtes HTML mit `HTML_PREVIEW_HEADERS` unten).
  *
  * Not-Schalter `CSP_MODE`: `enforce` (Standard), `report-only` (nur
  * Meldungen in der Browser-Konsole) oder `off`. Wirkt zur Laufzeit ohne
@@ -126,7 +127,9 @@ export function pagePolicy({ nonce, dev = false, https = false, reportOnly = fal
     ["connect-src", ["'self'", ...(ws ? [ws] : []), "data:", "blob:", ...(dev ? ["ws:", "wss:"] : [])]],
     ["media-src", ["'self'", "blob:"]],
     ["worker-src", ["'self'", "blob:"]],
-    // PDF-Vorschau der Dateien (eigene Route, frame-ancestors 'self').
+    // HTML-Vorschau (HTML_PREVIEW_HEADERS). Nie lockern: Nur diese Direktive hindert
+    // das HTML daran, seinen Rahmen auf eine fremde Adresse zu lenken und dabei
+    // Daten mitzugeben — seine eigene Richtlinie regelt Navigation nicht.
     ["frame-src", ["'self'"]],
     ["object-src", ["'none'"]],
     ["base-uri", ["'none'"]],
@@ -139,6 +142,34 @@ export function pagePolicy({ nonce, dev = false, https = false, reportOnly = fal
   if (report) parts.push("report-uri /api/csp-report");
   return parts.join("; ");
 }
+
+/**
+ * Kopfzeilen der HTML-Vorschau (docs/komponenten/sicherheit.md#html-vorschau) —
+ * die einzige Stelle, an der hochgeladenes HTML als HTML ausgeliefert wird. Es
+ * gilt immer als nicht vertrauenswürdig. Beide Endpunkte (angemeldet und
+ * Teilen-Link) nutzen genau diese Werte.
+ *
+ * - `sandbox allow-scripts` steht zusätzlich zum Attribut des iframes hier, damit
+ *   der Schutz auch gilt, wenn jemand die Adresse direkt öffnet: eigene,
+ *   undurchsichtige Herkunft, also weder Cookies noch Speicher der App. Nie um
+ *   `allow-same-origin` ergänzen, das höbe die Trennung auf.
+ * - `default-src 'none'`: keine Anfragen (fetch, WebSocket, fremde Bilder,
+ *   Schriften, Rahmen); erlaubt ist nur, was in der Datei selbst steckt.
+ * - `X-Frame-Options` und `Referrer-Policy` stehen für diese Adressen auch in
+ *   next.config.mjs: Dessen globale Werte (DENY, same-origin) gingen sonst vor.
+ * - Unabhängig von CSP_MODE: Der Not-Schalter gilt nur für die Seiten der App.
+ */
+export const HTML_PREVIEW_POLICY =
+  "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+
+export const HTML_PREVIEW_HEADERS = {
+  "Content-Type": "text/html; charset=utf-8",
+  "Content-Security-Policy": HTML_PREVIEW_POLICY,
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Cache-Control": "private, no-store",
+  "X-Frame-Options": "SAMEORIGIN",
+} as const;
 
 /** Zufällige Nonce (128 Bit, base64) — Web-Crypto. */
 export function createNonce(): string {

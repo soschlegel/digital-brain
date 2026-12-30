@@ -83,6 +83,11 @@ export function previewKind(name: string, mimeType?: string): FileKind {
   return kind === "image" && NOT_IN_BROWSER.has(imageContentType(name) ?? "") ? "other" : kind;
 }
 
+/** HTML-Datei (nur nach Endung, wie bei der Hervorhebung)? Nur für sie gibt es die HTML-Vorschau. */
+export function isHtmlFile(name: string): boolean {
+  return codeLanguage(name) === "html";
+}
+
 export function codeLanguage(name: string): string | undefined {
   const base = name.toLowerCase();
   if (base === "dockerfile") return "dockerfile";
