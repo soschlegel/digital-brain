@@ -99,6 +99,9 @@ describe("Service Worker", () => {
     const on = await runWorker({ url: "/projekte/geheim", mode: "navigate" }, { online: true });
     expect(await on.res!.text()).toBe("netz");
     expect([...on.store.keys()].some((k) => k.startsWith("/projekte"))).toBe(false);
+    // HTML-Vorschau eines Teilen-Links: auch die Navigation eines Rahmens wird nie gespeichert (die angemeldete liegt unter /api/).
+    const preview = await runWorker({ url: "/s/vorschau/ticket", mode: "navigate" }, { online: true });
+    expect([...preview.store.keys()].some((k) => k.startsWith("/s/"))).toBe(false);
     const off = await runWorker({ url: "/projekte/geheim", mode: "navigate" }, { online: false });
     expect(await off.res!.text()).toBe("vorab"); // aus dem Vorab-Cache: /offline.html
   });
@@ -109,6 +112,7 @@ describe("Service Worker", () => {
     for (const r of [
       { url: "/api/drops", mode: "navigate" },
       { url: "/api/files/x/content?download=1" },
+      { url: "/api/files/x/vorschau?version=1", mode: "navigate" },
       { url: "/git/p/r.git/info/refs" },
       { url: "/_next/static/media/v.mp4", headers: { range: "bytes=0-1" } },
       { url: "/api/teilen", method: "POST", mode: "navigate" },

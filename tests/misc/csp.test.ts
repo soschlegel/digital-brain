@@ -5,6 +5,7 @@ import {
   cspHeaderName,
   cspMode,
   cspReportEnabled,
+  HTML_PREVIEW_HEADERS,
   hstsHeader,
   isHttpsUrl,
   pagePolicy,
@@ -82,5 +83,18 @@ describe("Content-Security-Policy", () => {
     const a = createNonce();
     expect(a).toMatch(/^[A-Za-z0-9+/]{22}==$/);
     expect(createNonce()).not.toBe(a);
+  });
+
+  it("HTML-Vorschau: genau die vereinbarten Kopfzeilen, Sandbox nur mit Skripten", () => {
+    expect(HTML_PREVIEW_HEADERS).toEqual({
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy":
+        "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "Cache-Control": "private, no-store",
+      "X-Frame-Options": "SAMEORIGIN",
+    });
+    expect(directives(HTML_PREVIEW_HEADERS["Content-Security-Policy"]).get("sandbox")).toEqual(["allow-scripts"]);
   });
 });

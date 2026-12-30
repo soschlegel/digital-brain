@@ -46,8 +46,9 @@ const COOKIE_NAMES = ["authjs.session-token", "__Secure-authjs.session-token"];
  * Seite `/s/<token>` und die Einträge eines geteilten Topics
  * (`/s/<token>/eintrag/<art>/<id>`); ob der Link gilt und den Eintrag zeigt,
  * entscheiden die Seiten selbst (immer dieselbe 404). Die Unterpfade
- * `/s/<token>/datei/<id>` und `/s/<token>/zugang` sind Route-Handler mit
- * eigenen Kopfzeilen und laufen am Proxy vorbei (matcher unten).
+ * `/s/<token>/datei/<id>`, `/s/<token>/vorschau/<id>` und `/s/<token>/zugang`
+ * sowie `/s/vorschau/<ticket>` sind Route-Handler mit eigenen Kopfzeilen und
+ * laufen am Proxy vorbei (matcher unten).
  */
 const PUBLIC_PATHS = /^\/(?:login(?:\/|$)|datenschutz$|nutzungsbedingungen$|robots\.txt$|manifest\.webmanifest$|sw\.js$|offline\.html$|icons\/|s\/[A-Za-z0-9_-]{1,100}(?:\/eintrag\/(?:notiz|datei|link|grafik)\/[A-Za-z0-9_-]{1,100})?$)/;
 
@@ -102,9 +103,10 @@ export function proxy(req: NextRequest) {
 export const config = {
   matcher: [
     {
-      // `s/<token>/datei/…` und `s/<token>/zugang`: öffentliche Route-Handler der
-      // Teilen-Links mit eigener CSP (Sandbox) bzw. ohne HTML — kein Seitenschutz.
-      source: "/((?!api/|_next/static/|_next/image|favicon\\.ico|icon\\.svg|s/[^/]+/datei/|s/[^/]+/zugang$).*)",
+      // `s/<token>/datei/…`, `s/<token>/vorschau/…`, `s/vorschau/…` und `s/<token>/zugang`:
+      // öffentliche Route-Handler der Teilen-Links mit eigener CSP (Sandbox) bzw. ohne
+      // HTML — kein Seitenschutz.
+      source: "/((?!api/|_next/static/|_next/image|favicon\\.ico|icon\\.svg|s/[^/]+/datei/|s/[^/]+/vorschau/|s/vorschau/|s/[^/]+/zugang$).*)",
       // Vorabladen über next/link liefert kein HTML — keine Nonce nötig.
       missing: [
         { type: "header", key: "next-router-prefetch" },

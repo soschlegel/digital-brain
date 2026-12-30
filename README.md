@@ -255,7 +255,9 @@ zu laden und ohne API-Schlüssel.
 **Dateien.** Hochladen per Auswahl oder Drag & Drop, Ordner, Umbenennen,
 Verschieben, Ersetzen (mit Versionen), Herunterladen und Vorschau. PDFs zeigt ein
 eingebauter Betrachter (pdf.js, ohne CDN) — auch am Handy und in der installierten
-App, mit Blättern, Zoom, Vollbild und auswählbarem Text.
+App, mit Blättern, Zoom, Vollbild und auswählbarem Text. HTML-Dateien (bis 5 MB)
+lassen sich auf Knopfdruck ausführen und bedienen, abgeschottet: ohne Zugriff auf
+die App und ohne Internet.
 
 **Audio und Video mit Transkript.** Ein Player spielt Aufnahmen auf der
 Seite der Datei ab (mit Spulen). Auf Knopfdruck oder automatisch je

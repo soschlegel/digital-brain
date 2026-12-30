@@ -28,6 +28,7 @@
 import type { DiagramKind, FileEntry, PublicShareKind } from "@/lib/generated/prisma/client";
 
 import { publicShareCovers, publicShareStillEntitled, publicTopicWhere, type PublicEntryRef } from "@/lib/access";
+import { canPreviewHtml } from "@/lib/content/html-preview";
 import { previewKind } from "@/lib/content/mime";
 import { NOTE_ATTACHMENT_FOLDER } from "@/lib/content/names";
 import { referencesOf } from "@/lib/content/references";
@@ -40,7 +41,7 @@ import { checkRate, rateExceeded } from "@/lib/rate-limit";
 import { SHARE_TARGET_COLUMN, type PublicEntryType } from "./kinds";
 import { publicEntryKey, type PublicFileKind } from "./render";
 import { isPublicSharingEnabled } from "./settings";
-import { hashShareToken, isShareToken, shareOpen, verifyShareAccess } from "./token";
+import { hashShareToken, isShareToken, readSharePreview, shareOpen, signSharePreview, verifyShareAccess } from "./token";
 
 /** Die Felder einer Freigabe, die der öffentliche Pfad braucht. */
 export type PublicShareRow = {
@@ -84,9 +85,13 @@ const MISSING = { state: "missing" } as const satisfies PublicView;
  */
 export async function findValidShare(token: string, now = new Date()): Promise<PublicShareRow | null> {
   if (!isShareToken(token)) return null;
+  return loadValidShare({ tokenHash: hashShareToken(token) }, now);
+}
+
+async function loadValidShare(where: { tokenHash: string } | { id: string }, now: Date): Promise<PublicShareRow | null> {
   if (!(await isPublicSharingEnabled())) return null;
   const share = await prisma.publicShare.findUnique({
-    where: { tokenHash: hashShareToken(token) },
+    where,
     select: {
       id: true,
       kind: true,
@@ -185,6 +190,13 @@ export function countPublicMiss(clientIp: string): void {
   checkRate("shareMiss", clientIp);
 }
 
+/** Der geteilte Inhalt einer gültigen Freigabe (ohne Passwortprüfung). */
+async function viewOfShare(share: PublicShareRow): Promise<PublicView | null> {
+  if (share.kind !== "TOPIC") return loadEntry(share, share.kind, share.targetId);
+  const topic = await loadTopic(share);
+  return topic && { state: "topic", share, topic };
+}
+
 /**
  * Was die Seite /s/<token> zeigt. `cookie` = Wert des Zugangs-Cookies (nur
  * bei Passwort). Zählt Abrufe und Fehlschläge je Client.
@@ -192,7 +204,7 @@ export function countPublicMiss(clientIp: string): void {
 export async function resolvePublicView(token: string, cookie: string | undefined, clientIp: string): Promise<PublicView> {
   if (!publicRateAllows(clientIp)) return MISSING;
   const share = await findValidShare(token);
-  const view: PublicView | null = !share ? null : share.kind === "TOPIC" ? await loadTopic(share).then((topic) => topic && { state: "topic", share, topic }) : await loadEntry(share, share.kind, share.targetId);
+  const view = share && (await viewOfShare(share));
   if (!share || !view) {
     countPublicMiss(clientIp);
     return MISSING;
@@ -375,7 +387,10 @@ export async function publicFilesOf(note: Pick<PublicNote, "id" | "content" | "p
  */
 export async function resolvePublicFile(token: string, cookie: string | undefined, fileId: string, clientIp: string): Promise<(FileRow & { kind: PublicFileKind }) | null> {
   if (!ENTRY_ID.test(fileId)) return null;
-  const view = await resolvePublicView(token, cookie, clientIp);
+  return fileOfView(await resolvePublicView(token, cookie, clientIp), fileId);
+}
+
+async function fileOfView(view: PublicView, fileId: string): Promise<(FileRow & { kind: PublicFileKind }) | null> {
   switch (view.state) {
     case "note":
       return (await publicFilesOf(view.note)).get(fileId) ?? null;
@@ -388,4 +403,32 @@ export async function resolvePublicFile(token: string, cookie: string | undefine
     default:
       return null;
   }
+}
+
+/**
+ * HTML-Vorschau, Schritt 1 (/s/<token>/vorschau/<id>): dieselben Prüfungen wie
+ * `resolvePublicFile` samt Passwort. Liefert ein kurzlebiges Ticket statt des
+ * Inhalts, damit die Adresse, die das HTML von sich selbst lesen kann, das
+ * Token nicht enthält. Null = 404, egal warum.
+ */
+export async function publicPreviewTicket(token: string, cookie: string | undefined, fileId: string, clientIp: string): Promise<string | null> {
+  if (!ENTRY_ID.test(fileId)) return null;
+  const view = await resolvePublicView(token, cookie, clientIp);
+  const file = await fileOfView(view, fileId);
+  if (!file || view.state === "missing" || !canPreviewHtml(file)) return null;
+  return signSharePreview(view.share.id, file.id);
+}
+
+/**
+ * HTML-Vorschau, Schritt 2 (/s/vorschau/<ticket>): Inhalt zum Ticket. Das
+ * Passwort hat Schritt 1 geprüft; Widerruf, Ablauf, Schalter, Berechtigung des
+ * Erstellers und ob die Freigabe die Datei noch zeigt, gelten hier noch einmal.
+ */
+export async function resolvePublicPreview(ticket: string, clientIp: string): Promise<Buffer | null> {
+  const claim = readSharePreview(ticket);
+  if (!claim || !publicRateAllows(clientIp)) return null;
+  const share = await loadValidShare({ id: claim.shareId }, new Date());
+  const view = share && (await viewOfShare(share));
+  const file = view && (await fileOfView(view, claim.fileId));
+  return file && canPreviewHtml(file) ? readBlob(file.sha256) : null;
 }

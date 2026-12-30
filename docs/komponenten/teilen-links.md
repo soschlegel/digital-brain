@@ -19,6 +19,8 @@ Sicherheit hat Vorrang vor Komfort.
 - **28.12.2026 — Anlegen und Wiederherstellen** in einem geteilten Topic
   (Issue #160): deutlicher Hinweis am Formular bzw. Knopf, **kein Stopp und
   keine Rückfrage**. KI-Assistenten bekommen denselben Satz im Ergebnis.
+- **30.12.2026 — HTML-Vorschau auch hier** (Issue #184): Besucher können
+  HTML-Dateien wie in der App abgeschottet ausführen.
 - **28.12.2026 — Überall beim Bearbeiten** (Issue #162): derselbe Hinweis auch
   beim Ändern vorhandener Einträge in einem geteilten Topic, ebenfalls ohne
   Stopp und ohne Rückfrage.
@@ -130,7 +132,7 @@ Freigabe**, Ersteller berechtigt. Jeder Fehlschlag ergibt dieselbe 404-Seite
 |---|---|---|
 | Notiz | Titel, Stand (Datum), Markdown über den vorhandenen Renderer (rehype-sanitize), Codeblöcke, Mermaid (im Browser, CSP unverändert), Checkboxen nur angezeigt | Autoren, E-Mail-Adressen, Projekt/Topic, Versionen, „Verwendet in“, Aufgaben-Zuweisungen, Anmerkungen zu Aufgaben, Termine, KI-Kurzfassung, interne Adressen |
 | Gespeicherter Link | Titel, Adresse (externer Link `noopener noreferrer nofollow`), Beschreibung | abgerufener Seitentext und -titel (fremder Inhalt, nicht vom Ersteller geprüft) |
-| Datei | Name, Größe, Stand, „Herunterladen“; Vorschau wie in der App: Rasterbild, PDF im eigenen Betrachter (pdf.js), Ton/Video, Text, Markdown, Quelltext (auch HTML und SVG — als Text, nie ausgeführt), höchstens 512 KB | Ordner, ältere Versionen, Transkript, Kurzfassung, erkannter Text |
+| Datei | Name, Größe, Stand, „Herunterladen“; Vorschau wie in der App: Rasterbild, PDF im eigenen Betrachter (pdf.js), Ton/Video, Text, Markdown, Quelltext (auch HTML und SVG), höchstens 512 KB; HTML bis 5 MB läuft nach Klick auf „Vorschau“ abgeschottet | Ordner, ältere Versionen, Transkript, Kurzfassung, erkannter Text |
 | Grafik | Titel, Stand, Bild: Mermaid wie in Notizen, Excalidraw im Browser zu einem PNG gezeichnet | Excalidraw: gelöschte Elemente, Adressen an Elementen, eigene Daten, ungenutzte Bilder (`publicScene`, serverseitig entfernt) |
 | Topic | Name, Beschreibung, je Art eine Liste (100 je Seite, `?notizen=2` usw.) mit Titel und Stand, Adresse bzw. Ordner und Größe; jeder Eintrag auf eigener Seite wie oben, mit Rücksprung | Projekt, Repos, einzeln Archiviertes (ohne Hinweis, dass es etwas gibt), Aufgabenliste, Personen; Anhänge stehen nur in ihrer Notiz, nicht in der Dateiliste |
 
@@ -165,6 +167,13 @@ inline mit Sandbox-CSP (`?download=1`: als Download), Ton und Video nur mit
 HTML) immer als Download `application/octet-stream` — das PDF holt der
 Betrachter der Seite per fetch, in einem Stück, damit nicht jedes Teilstück in
 die Abrufgrenze zählt; immer `nosniff`, `no-store`, `no-referrer`.
+
+**HTML-Vorschau:** `GET /s/<token>/vorschau/<id>` prüft wie die Dateiroute
+(`publicPreviewTicket`; Nicht-HTML und über 5 MB: dieselbe 404) und leitet auf
+`/s/vorschau/<ticket>` weiter, damit das HTML das Token nicht aus seiner Adresse
+lesen kann. Das Ticket gilt eine Minute; `resolvePublicPreview` prüft die
+Freigabe beim Einlösen erneut. Einzelheiten und Grenzen:
+[sicherheit.md](sicherheit.md#html-vorschau).
 
 **Kopfzeilen der Seite:** `X-Robots-Tag: noindex, nofollow` und
 `Referrer-Policy: no-referrer` (`next.config.mjs` für `/s/:path*`), dazu
@@ -222,7 +231,7 @@ Zeile ohnehin.
 | Cookie eines Links für einen anderen nutzen | HMAC über Link-Id und Passwort-Hash, Pfad `/s/<token>`, 2 h | `shares.test.ts`, db-Test |
 | Öffentliche Seite verrät Struktur (Projekte, Ids, Autoren) | eigener Lesepfad mit festen Feldern; interne Adressen werden Text | db-Test „HTML … keine internen Adressen“, E2E |
 | Über die Datei-Route fremde Dateien laden | nur im aktuellen Text verwiesen und am selben Ort; Entfernen wirkt sofort | db-Test „Dateien“, E2E (fremde Id 404) |
-| Aktive Inhalte (HTML/SVG) über die Datei-Route | nur Rasterbilder (und Ton/Video für den Player) inline mit Sandbox-CSP, sonst Download, `nosniff`; Vorschau von HTML/SVG nur als Quelltext | db-Test „HTML- und SVG-Dateien“, E2E Kopfzeilen der Datei |
+| Aktive Inhalte (HTML/SVG) über die Datei-Route | nur Rasterbilder (und Ton/Video für den Player) inline mit Sandbox-CSP, sonst Download, `nosniff`; SVG nur als Quelltext, HTML nur über den eigenen Endpunkt in einer Sandbox ohne Netz und ohne Token in der Adresse | db-Test „HTML- und SVG-Dateien“, `html-preview.db.test.ts`, `e2e/html-vorschau.spec.ts` |
 | Über ein geteiltes Topic Fremdes, Archiviertes oder Repos lesen (Ids raten) | jede Seite und Datei je Anfrage über `publicShareCovers`; Repos sind keine Art; Anhänge archivierter Notizen gesperrt | `shares.test.ts` („was ein Link zeigt“), `public-topic-shares.db.test.ts` |
 | Jemand legt etwas ab, ohne zu wissen, dass das Topic öffentlich ist | Etikett am Topic und an jedem Inhalt darin; Hinweis beim Anlegen, Bearbeiten und Wiederherstellen (Formular, MCP-Antwort, `publiclyShared` in `list_projects`) und beim Verschieben (Rückfrage, Sammel-Vorschau, MCP-Antwort); Verwalter sehen und widerrufen den Link auf der Mitglieder-Seite | db-Test „Hinweis beim Verschieben“, „MCP“, `public-topic-notice.db.test.ts` |
 | Excalidraw verrät Gelöschtes | `publicScene` entfernt es vor der Auslieferung | `shares.test.ts` („Excalidraw für Besucher“) |
@@ -404,4 +413,5 @@ JavaScript),
 dasselbe wie die Einzelprüfung), `tests/misc/legal.test.ts`,
 `tests/misc/preferences.test.ts` (Menüpunkt „Freigaben“ mit/ohne Schalter,
 Handy-Leiste, Schnellwechsler), `e2e/teilen-link.spec.ts` und
-`e2e/teilen-topic.spec.ts` (`@pflicht`).
+`e2e/teilen-topic.spec.ts` (`@pflicht`). HTML-Vorschau:
+`tests/db/html-preview.db.test.ts`, `e2e/html-vorschau.spec.ts`.

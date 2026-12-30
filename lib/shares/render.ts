@@ -41,6 +41,11 @@ export function publicFileHref(token: string, fileId: string): string {
   return `/s/${token}/datei/${encodeURIComponent(fileId)}`;
 }
 
+/** Start der HTML-Vorschau (leitet auf eine Adresse ohne Token weiter). */
+export function publicPreviewHref(token: string, fileId: string): string {
+  return `/s/${token}/vorschau/${encodeURIComponent(fileId)}`;
+}
+
 /** Schlüssel eines Eintrags in `PublicUrlContext.entries`. */
 export function publicEntryKey(type: PublicEntryType, id: string): string {
   return `${type}:${id}`;

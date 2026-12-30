@@ -59,6 +59,8 @@ ordnen, versionieren, herunterladen, durchsuchen.
   „Neu“ zeigt die neuen Dateien **aller Ordner** flach mit Ordnerangabe
   (Hilfsdateien wie Anhänge und Aufnahmen mit Notiz nie), dazu „Als
   gesichtet markieren“ im Auswahlmodus und unter „Mehr“ ([schnelleingang.md](schnelleingang.md#eingang-durchsehen)).
+- HTML-Dateien: Quelltext wie oben, dazu der Knopf „Vorschau“
+  ([HTML-Vorschau](#html-vorschau)).
 - **Öffentlich teilen:** Abschnitt unter „Mehr“, Etikett unter dem Stand
   ([teilen-links.md](teilen-links.md)); ausgeliefert wird öffentlich nur die
   aktuelle Version über `/s/<token>/datei/<id>`.
@@ -122,6 +124,9 @@ false) und lud die Datei beim Öffnen der Seite nur herunter. Jetzt zeichnet
 - `DELETE /api/files/<id>`.
 - `GET /api/files/<id>/content[?version=N][&download=1]` — Auslieferung,
   mit `Range` (ein Bereich) → 206.
+- `GET /api/files/<id>/vorschau[?version=N]` — HTML zum Ausführen im Rahmen,
+  Kopfzeilen aus `HTML_PREVIEW_HEADERS` (`lib/csp.ts`), ohne Range und ETag.
+  Kein Leserecht und unbekannt: dieselbe 404. Nicht-HTML 415, über 5 MB 413.
 - `GET /api/pdfjs/<version>/<pfad>` — Dateien von pdf.js (ohne Anmeldung).
 - `PUT /api/mcp/upload/<token>` — Upload-Adresse eines MCP-Upload-Tickets
   (ohne Sitzung, das einmalige Token ist die Berechtigung; Rumpf = Inhalt,
@@ -135,7 +140,8 @@ Audio/Video (mit echtem Typ aus der Endung, z. B. `audio/mpeg`,
 inline zusätzlich eine CSP ohne Skripte/Nachladen (`sandbox`), PDF ohne
 Sandbox (der Betrachter des Browsers braucht Skripte, „Im Browser öffnen“)
 und mit `frame-ancestors 'self'` (hat Vorrang vor dem globalen
-`X-Frame-Options: DENY`; eingebettet wird heute nichts mehr).
+`X-Frame-Options: DENY`). Als HTML liefert nur der Endpunkt der
+[HTML-Vorschau](#html-vorschau) aus.
 **Größe beim Herunterladen:** Next.js 16 verwirft `Content-Length` aus
 Antworten von Route-Handlern und sendet „chunked“ — Browser zeigten beim
 Download keine Größe/keinen Fortschritt. Die Auslieferungsrouten (Dateien,
@@ -227,4 +233,30 @@ Inline-Liste, Content-Disposition), `tests/content/format-bytes.test.ts` (Größ
 `e2e/pdf.spec.ts` (Betrachter am Desktop und im Mobilprofil: Canvas-Pixel,
 Seitenzahl, Blättern/Scrollen, Zoom, Vollbild, Download, Textebene, nur
 http(s)-Links, kein PDF-JavaScript, ältere Version, Transfer, defektes PDF,
-keine fremden Hosts, kein Überlauf; pdf.js-Dateien und Range-Antworten).
+keine fremden Hosts, kein Überlauf; pdf.js-Dateien und Range-Antworten),
+`tests/db/html-preview.db.test.ts` (Vorschau-Endpunkte: Kopfzeilen, Rechte,
+Fassungen, Grenzen, Teilen-Link) und `e2e/html-vorschau.spec.ts` (Angriffsdatei,
+Start nur nach Klick, Vollbild).
+
+## HTML-Vorschau
+
+`.html`/`.htm` zeigt die Seite als Quelltext; „Vorschau“ darüber führt die
+Datei aus (`components/content/html-preview.tsx`). HTML gilt immer als nicht
+vertrauenswürdig; warum das trotzdem geht, steht in
+[sicherheit.md](sicherheit.md#html-vorschau).
+
+- **Nie von selbst:** Der `<iframe>` entsteht erst mit dem Klick, „Quelltext“
+  entfernt ihn wieder. Gilt auch für ältere Fassungen (`?version=N`).
+- **Vollbild:** wie bei PDF und Editoren als Überlagerung (`useFullscreen`),
+  hier zusätzlich über die Fullscreen-API am Element um den Rahmen. Grund: Liegt
+  der Fokus im Rahmen, kommt Esc nicht bei der App an, der Browser beendet sein
+  eigenes Vollbild trotzdem. Ohne die API (iPhone) bleibt die Überlagerung mit
+  dem Knopf. Die Leiste bleibt in beiden Fällen sichtbar. Der Rahmen selbst darf
+  kein Vollbild anfordern.
+- **Grenze 5 MB** (`HTML_PREVIEW_MAX_BYTES`, Entscheidung des Eigentümers):
+  darüber nur Quelltext und ein Hinweis; der Endpunkt lehnt mit 413 ab.
+- Umlaute stimmen auch bei alten Dateien in Windows-1252: Der Endpunkt liefert
+  immer UTF-8 (`decodeText`, wie der Quelltext).
+- Mit `CSP_MODE=off` oder `report-only` gibt es den Knopf nicht.
+- **Nicht unterstützt:** externe Bibliotheken, Schriften und Bilder (CDN),
+  Formulare, neue Fenster, `alert`, Downloads aus dem HTML heraus, HTML in Notizen.
