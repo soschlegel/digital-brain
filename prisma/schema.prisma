@@ -821,6 +821,8 @@ model Repo {
   syncIntervalMinutes Int?
   /// Zuletzt indexierter Commit des Standard-Branches.
   indexedCommit       String?
+  /// Letztes „Index neu aufbauen“: Abschnitte, die davor entstanden, gelten als veraltet.
+  indexRebuildAt      DateTime?
   createdById         String?
   createdBy           User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt           DateTime  @default(now())

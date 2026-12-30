@@ -14,6 +14,11 @@
  *   Dateien verlieren ihre Chunks. Welche Dateien ohne Chunks (z. B. binär,
  *   leer) neu geprüft werden, entscheidet der Diff seit `Repo.indexedCommit`
  *   — ohne diesen Stand (erster Lauf, „Index neu aufbauen“) alle.
+ * - „INDEX NEU AUFBAUEN“ setzt `Repo.indexRebuildAt`: Chunks von davor gelten
+ *   als veraltet und werden stapelweise ersetzt, auch bei gleichem Blob. Die
+ *   alten bleiben bis dahin durchsuchbar. Der Zeitpunkt statt eines Schalters
+ *   im Job, damit ein abgebrochener oder überholter Neuaufbau im Folgelauf
+ *   dort weitermacht, wo er war.
  *
  * Konsistenz: alle Schreibzugriffe unter derselben Advisory-Sperre je Quelle
  * wie lib/rag/indexing.ts (`index:REPO:<id>`); vor jedem Stapel wird
@@ -195,11 +200,21 @@ export async function indexRepo(repoId: string, opts: SourceIndexOptions = {}): 
   const { files, skipped } = selectIndexableFiles(await listAllFiles(gitDir, commit));
   const wanted = new Map(files.map((f) => [f.path, f]));
 
-  const existingRows = await prisma.$queryRaw<Array<{ path: string | null; blob: string | null }>>`
-    SELECT DISTINCT "sourcePath" AS path, "metadata"->'source'->>'blob' AS blob
-    FROM "Chunk" WHERE "sourceType" = 'REPO' AND "sourceId" = ${repo.id}`;
+  // Zeitvergleich in der Datenbank: beide Werte stammen von ihrer Uhr.
+  const existingRows = await prisma.$queryRaw<Array<{ path: string | null; blob: string | null; outdated: boolean }>>`
+    SELECT c."sourcePath" AS path, c."metadata"->'source'->>'blob' AS blob,
+           COALESCE(bool_or(c."createdAt" <= r."indexRebuildAt"), false) AS outdated
+    FROM "Chunk" c JOIN "Repo" r ON r."id" = c."sourceId"
+    WHERE c."sourceType" = 'REPO' AND c."sourceId" = ${repo.id}
+    GROUP BY 1, 2`;
   const existing = new Map<string, string | null>();
-  for (const r of existingRows) if (r.path !== null) existing.set(r.path, r.blob);
+  /** Dateien, deren Chunks vor dem letzten „Index neu aufbauen“ entstanden. */
+  const outdated = new Set<string>();
+  for (const r of existingRows) {
+    if (r.path === null) continue;
+    existing.set(r.path, r.blob);
+    if (r.outdated) outdated.add(r.path);
+  }
 
   // Seit dem zuletzt indexierten Commit geänderte Pfade (null = alles prüfen).
   let changed: Set<string> | null = null;
@@ -208,13 +223,17 @@ export async function indexRepo(repoId: string, opts: SourceIndexOptions = {}): 
   }
 
   const toRemove = [...existing.keys()].filter((p) => wanted.get(p)?.oid !== existing.get(p));
-  const toAdd = files.filter((f) => existing.get(f.path) !== f.oid && (changed === null || changed.has(f.path) || existing.has(f.path)));
-  opts.log?.(`REPO ${repo.id}: ${files.length} Dateien im Umfang, ${toAdd.length} neu/geändert, ${toRemove.length} zu entfernen`);
+  const toAdd = files.filter(
+    (f) => outdated.has(f.path) || (existing.get(f.path) !== f.oid && (changed === null || changed.has(f.path) || existing.has(f.path))),
+  );
+  opts.log?.(`REPO ${repo.id}: ${files.length} Dateien im Umfang, ${toAdd.length} einzulesen, ${toRemove.length} zu entfernen`);
 
   const scope = { id: repo.id, projectId: repo.projectId, topicId: repo.topicId };
   const stillCurrent = async (tx: Db): Promise<"ok" | "gone" | "stale"> => {
-    const now = await tx.repo.findUnique({ where: { id: repo.id }, select: { projectId: true, topicId: true, defaultBranch: true } });
+    const now = await tx.repo.findUnique({ where: { id: repo.id }, select: { projectId: true, topicId: true, defaultBranch: true, indexRebuildAt: true } });
     if (!now) return "gone";
+    // Neuaufbau während des Laufs angefordert: Der Folgejob fängt damit an.
+    if (now.indexRebuildAt?.getTime() !== repo.indexRebuildAt?.getTime()) return "stale";
     if (now.defaultBranch !== branch || now.projectId !== scope.projectId || now.topicId !== scope.topicId) return "stale";
     return (await resolveCommit(gitDir, branch)) === commit ? "ok" : "stale";
   };
@@ -240,11 +259,18 @@ export async function indexRepo(repoId: string, opts: SourceIndexOptions = {}): 
     const blobs = await readBlobsBatch(gitDir, [...new Set(batch.map((f) => f.oid))]);
     const prepared: Prepared[] = [];
     const passages: string[] = [];
+    /** Dateien, deren alte Chunks bleiben, weil der Auszug abgestürzt ist. */
+    const kept = new Set<string>();
     for (const f of batch) {
       const data = blobs.get(f.oid);
       if (!data) continue;
       const name = f.path.slice(f.path.lastIndexOf("/") + 1);
       const result = await extractDocument(data, { name, mimeType: guessMimeType(name) }, { signal: opts.signal }).catch(() => null);
+      // Beim Beenden des Workers nichts als unlesbar werten (und löschen).
+      opts.signal?.throwIfAborted();
+      // Absturz ist eher ein Fehler der Umgebung als der Datei: Chunks desselben
+      // Inhalts sind besser als keine; veraltet bleiben sie für den nächsten Lauf.
+      if (!result && existing.get(f.path) === f.oid) kept.add(f.path);
       if (!result || !result.ok) {
         unreadable++;
         continue;
@@ -268,7 +294,7 @@ export async function indexRepo(repoId: string, opts: SourceIndexOptions = {}): 
         await lockRepo(tx, repo.id);
         const s = await stillCurrent(tx);
         if (s !== "ok") return s;
-        await tx.chunk.deleteMany({ where: { sourceType: "REPO", sourceId: repo.id, sourcePath: { in: batch.map((f) => f.path) } } });
+        await tx.chunk.deleteMany({ where: { sourceType: "REPO", sourceId: repo.id, sourcePath: { in: batch.map((f) => f.path).filter((p) => !kept.has(p)) } } });
         for (const p of prepared) await insertFileChunks(tx, scope, commit, p);
         return s;
       },

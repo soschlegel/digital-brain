@@ -398,8 +398,23 @@ Binärformate (Endung oder NUL-Bytes), keine minifizierten Inhalte; höchstens
 **Inkrementell nach Blob-Id:** unveränderte Dateien behalten ihre Chunks;
 entfernte/geänderte verlieren sie; neu eingebettet werden nur geänderte
 Dateien (Kandidaten ohne Chunks — z. B. binär — nur, wenn sie sich seit
-`Repo.indexedCommit` geändert haben). „Index neu aufbauen“ setzt
-`indexedCommit` zurück. Die Registry kennt dafür `SourceProvider.index`
+`Repo.indexedCommit` geändert haben). So laufen Push, Spiegel-Abruf, Commit,
+ZIP-Import, Verschieben und „Neu indexieren“.
+**„Index neu aufbauen“** (`rebuildRepoIndex`, EDITOR) erneuert dagegen alle
+Chunks, auch bei gleichem Blob: Es setzt `indexedCommit` zurück und
+`Repo.indexRebuildAt` auf jetzt; Dateien mit Chunks von davor (`createdAt`)
+gelten als veraltet. Damit verschwinden auch falsche Texte, fehlende Vektoren
+und Lücken nach einem gescheiterten Auszug.
+- Ersetzt wird je Stapel (25 Dateien) in einer Transaktion nach dem Einbetten:
+  Unveränderte Dateien bleiben bis dahin mit den alten Chunks durchsuchbar.
+- Nach Abbruch, Fehler oder einem Push währenddessen macht der Folgelauf mit
+  den noch veralteten Dateien weiter. Ein erneuter Klick beginnt von vorn; ein
+  gerade laufender Index-Lauf bricht dafür ab („stale“).
+- Stürzt der Textauszug einer Datei ab, behält sie Chunks desselben Inhalts und
+  bleibt veraltet; der nächste Lauf versucht sie erneut.
+- Kosten: so viel wie die erste Indexierung (höchstens 5000 Dateien / 50 MB).
+
+Tests: `tests/db/repo-reindex.db.test.ts`. Die Registry kennt dafür `SourceProvider.index`
 (eigener Lauf) und `describeChunk` (Titel „Repo: pfad“, Link auf die Datei
 mit `?zeilen=a-b#La`); die Suche begrenzt Treffer je Datei statt je Repo.
 Löschen eines Repos entfernt Chunks und Status in derselben Transaktion.
