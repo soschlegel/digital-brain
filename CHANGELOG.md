@@ -7,6 +7,20 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-30.1 — Vorschau für HTML-Dateien
+
+- **HTML-Dateien ausprobieren:** Auf der Seite einer HTML-Datei gibt es über dem
+  Quelltext jetzt den Knopf **Vorschau**. Damit läuft die Datei direkt in der App,
+  zum Beispiel eine klickbare Animation. **Vollbild** ist möglich, **Quelltext**
+  bringt dich jederzeit zurück. Das geht auch mit älteren Fassungen und in
+  öffentlich geteilten Dateien und Topics.
+- **Sicher abgeschottet:** Die Vorschau startet nur, wenn du sie anklickst. Die
+  Datei kommt dabei nicht an deine Inhalte oder deine Anmeldung und lädt nichts aus
+  dem Internet. Bilder, Schriften und Programmteile von anderen Webseiten fehlen
+  deshalb. Dateien über 5 MB zeigt die App weiter nur als Quelltext.
+- Für den Betrieb: Steht `CSP_MODE` auf `off` oder `report-only`, gibt es den Knopf
+  nicht, weil dann ein Teil des Schutzes fehlt.
+
 ## 2026-12-29.10 — Erneut lesen auch nach Zeitlimit ([#183](https://github.com/soschlegel/digital-brain/pull/183))
 
 - **Erneut lesen:** Den Knopf unter **Erstauswertung** gibt es jetzt auch, wenn

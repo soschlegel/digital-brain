@@ -430,3 +430,17 @@ Browser-Kontext ohne Anmeldung, Kopfzeilen, Bild, Widerruf, Schalter).
 Dateien, Grafiken und ganze Topics: `tests/db/public-topic-shares.db.test.ts`
 (gleicher Umgang mit dem Schalter) und `e2e/teilen-topic.spec.ts`
 (`@pflicht`).
+
+## HTML-Vorschau
+
+`e2e/html-vorschau.spec.ts` lädt eine Angriffsdatei hoch, die ihre Ergebnisse in
+die eigene Seite schreibt (eine postMessage-Schnittstelle gibt es nicht). Ob etwas
+nach außen ging, zählt ein eigener kleiner Server in der Spec unter
+`http://csp-probe.localhost:<port>`: eine andere Herkunft, die im Browser wirklich
+erreichbar ist (Gegenprobe im Test). Ein leeres Protokoll heißt also „blockiert“,
+nicht „Adresse gibt es nicht“. Meldungen mit `csp-probe` wertet `scripts/e2e.mjs`
+nicht als Fehler. Der Teil mit Teilen-Link ist `@pflicht`; einzeln:
+
+```powershell
+npm run test:e2e -- e2e/html-vorschau.spec.ts --no-deps
+```

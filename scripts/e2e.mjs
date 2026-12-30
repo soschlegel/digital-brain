@@ -219,6 +219,9 @@ server.stderr.on("data", (d) => {
     // der Grafik-Übersicht (dort zeichnet der Browser fehlende Vorschauen).
     if (/^font-src blockiert https:\/\/esm\.sh\/@excalidraw\//.test(m[1])) expectedCsp++;
     else if (/^script-src blockiert eval auf \S+\/grafiken(?:\/[^/\s]+)? /.test(m[1])) expectedCsp++;
+    // e2e/html-vorschau.spec.ts lenkt den Rahmen auf eine App-Seite; der Browser
+    // meldet davon nur die Herkunft, deshalb genau diese Zeile.
+    else if (m[1] === `frame-ancestors blockiert http://localhost:${PORT}/ auf http://localhost:${PORT}/`) expectedCsp++;
     else cspViolations.set(m[1], (cspViolations.get(m[1]) ?? 0) + 1);
   }
 });
@@ -297,5 +300,5 @@ if (cspViolations.size > 0) {
   for (const [v, n] of cspViolations) console.error(`[e2e]   ${n}× ${v}`);
   process.exit(pw.status || 1);
 }
-log(`Keine unerwarteten CSP-Verstöße gemeldet (${expectedCsp} gewollt blockiert: Excalidraw-CDN-Schriften, eval-Proben im Grafik-Editor).`);
+log(`Keine unerwarteten CSP-Verstöße gemeldet (${expectedCsp} gewollt blockiert: Excalidraw-CDN-Schriften, eval-Proben im Grafik-Editor, HTML-Vorschau).`);
 process.exit(pw.status ?? 1);

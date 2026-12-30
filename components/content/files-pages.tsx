@@ -27,6 +27,7 @@ import { SourceTags } from "@/components/tags/source-tags";
 import { TagChips } from "@/components/tags/tag-chips";
 import { fileHref, folderHref } from "@/lib/content/links";
 import { referenceMarkdown } from "@/lib/content/reference-parse";
+import { HTML_PREVIEW_MAX_BYTES, htmlPreviewOffer } from "@/lib/content/html-preview";
 import { previewKind } from "@/lib/content/mime";
 import { childFolders, NOTE_ATTACHMENT_FOLDER, normalizeFolder } from "@/lib/content/names";
 import { formatBytes, maxUploadBytes } from "@/lib/content/storage";
@@ -53,6 +54,7 @@ import { AutoRefresh } from "./auto-refresh";
 import { SelectableItem, SelectHeaderCell, SelectionProvider, SelectModeButton } from "./bulk/selection";
 import { serverCodeRenderer } from "./code-block-server";
 import { FileDropzone, FilePickButton } from "./file-upload";
+import { HtmlPreview } from "./html-preview";
 import { IndexBadge } from "./index-status";
 import { Markdown } from "./markdown";
 import { ContentMoreMenu, IndexHint, MoreMenuSection } from "./more-menu";
@@ -287,7 +289,7 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
     const { content, truncated } = await readFileContent(ctx.actor, file.id, { version: file.version, maxBytes: PREVIEW_BYTES });
     const text = decodeText(content);
     if (text === null) return <p className="muted">Keine Vorschau (Binärdaten).</p>;
-    return (
+    const source = (
       <div className="flex flex-col gap-2" data-testid="file-preview-text">
         {kind === "markdown" ? (
           <div className="card">
@@ -306,6 +308,13 @@ async function Preview({ ctx, file }: { ctx: ContentCtx; file: { id: string; nam
         )}
         {truncated && <p className="text-xs text-muted">Vorschau gekürzt (erste {formatBytes(PREVIEW_BYTES)}).</p>}
       </div>
+    );
+    const html = htmlPreviewOffer(file);
+    if (html === "none") return source;
+    return (
+      <HtmlPreview src={html === "ok" ? `/api/files/${file.id}/vorschau?version=${file.version}` : null} fileName={file.name} limit={formatBytes(HTML_PREVIEW_MAX_BYTES)}>
+        {source}
+      </HtmlPreview>
     );
   }
   return <p className="muted">Für diesen Dateityp gibt es keine Vorschau.</p>;

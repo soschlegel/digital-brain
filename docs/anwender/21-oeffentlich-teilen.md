@@ -14,7 +14,7 @@ Solange sie ausgeschaltet ist, sehen nur Admins im Menü **Mehr** den Hinweis **
 - **Bilder und Anhänge** erscheinen, wenn sie in der Notiz eingebunden sind und am selben Ort liegen wie die Notiz (so ist es bei allem, was du im Editor einfügst). Nimmst du ein Bild aus der Notiz heraus, ist es auch über den Link sofort weg.
 - Bilder von fremden Webseiten zeigt die öffentliche Seite nicht an, nur ihre Beschreibung.
 - Bei einem **gespeicherten Link** sieht man Titel, Adresse und Beschreibung — nicht den Text, den die App vielleicht von der Zielseite abgerufen hat.
-- Bei einer **Datei** sieht man Name, Größe und den Knopf **Herunterladen**. Bilder, PDFs, Ton, Videos und Texte zeigt die Seite gleich an, Word- und andere Office-Dateien lassen sich nur herunterladen. Es gibt immer nur die aktuelle Version, nie ältere.
+- Bei einer **Datei** sieht man Name, Größe und den Knopf **Herunterladen**. Bilder, PDFs, Ton, Videos und Texte zeigt die Seite gleich an, Word- und andere Office-Dateien lassen sich nur herunterladen. HTML-Dateien können Besucher wie du mit **Vorschau** starten (siehe [HTML-Dateien ausprobieren](06-dateien.md#html-dateien-ausprobieren)). Es gibt immer nur die aktuelle Version, nie ältere.
 - Eine **Grafik** sieht man als Bild. Bearbeiten lässt sie sich dort nicht. Bei Mermaid bekommt der Browser auch den Quelltext — schreib also keine geheimen Kommentare hinein.
 - Aufgaben-Kästchen sind sichtbar, lassen sich dort aber nicht abhaken.
 
