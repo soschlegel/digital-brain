@@ -99,7 +99,7 @@ export function decide(w: PlaceWay): WayDecision {
 
 async function loadFile(fileId: string) {
   const file = await prisma.fileEntry.findUnique({ where: { id: fileIdInput.parse(fileId) } });
-  if (!file) throw new NotFoundError("Datei nicht gefunden.");
+  if (!file) throw new NotFoundError();
   return file;
 }
 

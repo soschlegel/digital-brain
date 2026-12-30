@@ -138,9 +138,9 @@ Audio/Video (mit echtem Typ aus der Endung, z. B. `audio/mpeg`,
 `text/plain; charset=utf-8`. Alles andere `attachment` als
 `application/octet-stream`. Immer `X-Content-Type-Options: nosniff`;
 inline zusätzlich eine CSP ohne Skripte/Nachladen (`sandbox`), PDF ohne
-Sandbox (der Betrachter des Browsers braucht Skripte, „Im Browser öffnen“)
-und mit `frame-ancestors 'self'` (hat Vorrang vor dem globalen
-`X-Frame-Options: DENY`). Als HTML liefert nur der Endpunkt der
+Sandbox (der Betrachter des Browsers braucht Skripte, „Im Browser öffnen“).
+Einbetten lässt sich nichts davon (globales `X-Frame-Options: DENY`); die App
+zeigt PDFs mit pdf.js, nicht im Rahmen. Als HTML liefert nur der Endpunkt der
 [HTML-Vorschau](#html-vorschau) aus.
 **Größe beim Herunterladen:** Next.js 16 verwirft `Content-Length` aus
 Antworten von Route-Handlern und sendet „chunked“ — Browser zeigten beim

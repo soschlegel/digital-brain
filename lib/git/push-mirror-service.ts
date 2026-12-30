@@ -128,7 +128,7 @@ async function loadRepo(repoId: string): Promise<RepoRef> {
     where: { id: z.string().min(1).max(100).parse(repoId) },
     select: { id: true, projectId: true, topicId: true, kind: true, name: true },
   });
-  if (!r) throw new NotFoundError("Repo nicht gefunden.");
+  if (!r) throw new NotFoundError();
   return r;
 }
 

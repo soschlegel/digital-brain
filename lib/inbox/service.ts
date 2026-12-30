@@ -29,7 +29,7 @@ import { z } from "zod";
 import { requireContentRole, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { NOTE_ATTACHMENT_FOLDER } from "@/lib/content/names";
-import { AccessDeniedError, ArchivedProjectError, NotFoundError, ValidationError } from "@/lib/errors";
+import { AccessDeniedError, ArchivedProjectError, NOT_FOUND_MESSAGE, NotFoundError, ValidationError } from "@/lib/errors";
 import type { DiagramKind, Prisma } from "@/lib/generated/prisma/client";
 import { MAIL_ATTACHMENT_FOLDER } from "@/lib/mail/text";
 import { prisma, type Db } from "@/lib/prisma";
@@ -434,7 +434,7 @@ function rejection(err: unknown): { code: InboxRejectCode; reason: string } | nu
     return { code: "ARCHIVED", reason: err.scope === "topic" ? "Liegt in einem archivierten Topic — dort lässt sich nichts ändern." : "Liegt in einem archivierten Projekt — dort lässt sich nichts ändern." };
   }
   if (err instanceof AccessDeniedError) return { code: "FORBIDDEN", reason: "Hier darfst du nur lesen." };
-  if (err instanceof NotFoundError) return { code: "NOT_FOUND", reason: "Nicht gefunden — gelöscht oder für dich nicht sichtbar." };
+  if (err instanceof NotFoundError) return { code: "NOT_FOUND", reason: NOT_FOUND_MESSAGE };
   return null;
 }
 

@@ -86,14 +86,14 @@ function toView(actor: Actor, project: ProjectWithTopics, ctx: ProjectAccessCont
  */
 export async function requireProjectView(actor: Actor, projectId: string): Promise<ProjectView> {
   const loaded = await loadProjectContext(actor, projectId);
-  if (!loaded || !canSeeProject(actor, loaded.ctx)) throw new NotFoundError("Projekt nicht gefunden.");
+  if (!loaded || !canSeeProject(actor, loaded.ctx)) throw new NotFoundError();
   return toView(actor, loaded.project, loaded.ctx);
 }
 
 /** Wie requireProjectView, aber über den Slug (für Seiten). */
 export async function requireProjectViewBySlug(actor: Actor, slug: string): Promise<ProjectView> {
   const p = await prisma.project.findUnique({ where: { slug }, select: { id: true } });
-  if (!p) throw new NotFoundError("Projekt nicht gefunden.");
+  if (!p) throw new NotFoundError();
   return requireProjectView(actor, p.id);
 }
 
@@ -181,7 +181,7 @@ export async function requireTopicView(
 }> {
   const view = await requireProjectView(actor, projectId);
   const topic = view.topics.find((t) => t.slug === topicSlug);
-  if (!topic) throw new NotFoundError("Topic nicht gefunden.");
+  if (!topic) throw new NotFoundError();
   const canManage = canManageTopic(actor, view.ctx, topic.id);
   return {
     view,

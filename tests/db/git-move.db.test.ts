@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AccessDeniedError, NotFoundError, ValidationError } from "@/lib/errors";
+import { AccessDeniedError, NotFoundError } from "@/lib/errors";
 import { createRepo, getRepo, moveRepo } from "@/lib/git/service";
 import { prisma } from "@/lib/prisma";
 import { audienceOf } from "@/lib/realtime/audience";
@@ -28,8 +28,8 @@ describe.skipIf(!hasTestDb)("Repos zwischen Topics verschieben (moveRepo)", () =
 
     await expect(moveRepo(editor, repo.id, { topicId: ziel.id })).rejects.toBeInstanceOf(AccessDeniedError);
     await expect(moveRepo(stranger, repo.id, { topicId: ziel.id })).rejects.toBeInstanceOf(NotFoundError);
-    await expect(moveRepo(actor, repo.id, { topicId: other.topics[0].id })).rejects.toBeInstanceOf(ValidationError);
-    await expect(moveRepo(actor, repo.id, { topicId: "gibt-es-nicht" })).rejects.toBeInstanceOf(ValidationError);
+    await expect(moveRepo(actor, repo.id, { topicId: other.topics[0].id })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(moveRepo(actor, repo.id, { topicId: "gibt-es-nicht" })).rejects.toBeInstanceOf(NotFoundError);
     expect((await getRepo(actor, repo.id)).topicId).toBe(quelle.id);
 
     const seen: RealtimeEnvelope[] = [];

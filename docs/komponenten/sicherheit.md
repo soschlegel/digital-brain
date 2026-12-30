@@ -12,7 +12,7 @@ bei ihren Bereichen:
 |---|---|
 | Anmeldung nur für Eingeladene, Datenbank-Sitzungen, Rückkehr-Adresse geprüft | [anmeldung.md](anmeldung.md) |
 | Zweiter Faktor (TOTP), Sperre nach Fehlversuchen, Wiederherstellungscodes gehasht | [mfa.md](mfa.md) |
-| Rechte an genau einer Stelle, Unsichtbares als 404 | [rechte.md](rechte.md) |
+| Rechte an genau einer Stelle, Unsichtbares als 404 mit demselben Wortlaut wie Unbekanntes | [rechte.md](rechte.md) |
 | Ändernde Anfragen mit Sitzungs-Cookie nur mit eigenem `Origin` (CSRF), Ausnahmen einzeln begründet, per Test erzwungen | [http.md](http.md) |
 | Private Projekte: Admins ohne Mitgliedschaft sehen nur Name, Eigentümer, Datum (Schutz in der App, keine Verschlüsselung) | [unten](#private-projekte-und-ihre-grenze), [projekte-topics.md](projekte-topics.md#private-projekte) |
 | API-Keys nur als Hash, Scopes, sofortiger Widerruf | [api-keys.md](api-keys.md) |
@@ -106,8 +106,11 @@ connect-src 'self'`, mit `CSP_REPORT=log` auch `report-uri`). E2E geprüft:
 keine Verstöße ([dateien.md](dateien.md)).
 
 **API:** keine Seiten-Richtlinie. Auslieferungen von Dateien/Transfer/Repos
-setzen eigene CSP (`sandbox`, PDF `frame-ancestors 'self'`), siehe
-[dateien.md](dateien.md).
+setzen eine eigene CSP (`sandbox`; PDF keine, der Betrachter des Browsers braucht
+Skripte), siehe [dateien.md](dateien.md). Einbetten lässt sich davon nichts, auch
+nicht von der App selbst: Es gilt das globale `X-Frame-Options: DENY`. Einzige
+Ausnahme ist die HTML-Vorschau. Ein Route-Handler kann den Wert nicht ändern,
+`next.config.mjs` geht vor.
 
 ## HTML-Vorschau
 

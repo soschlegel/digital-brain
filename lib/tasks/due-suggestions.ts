@@ -119,7 +119,7 @@ export async function resolveDueSuggestions(actor: Actor, decision: "accept" | "
     const noteId = noteOf.get(i.taskId);
     if (noteId) byNote.set(noteId, [...(byNote.get(noteId) ?? []), i]);
   }
-  if (items.length === 1 && byNote.size === 0) throw new NotFoundError("Aufgabe nicht gefunden.");
+  if (items.length === 1 && byNote.size === 0) throw new NotFoundError();
   let changed = 0;
   for (const [noteId, list] of byNote) {
     try {

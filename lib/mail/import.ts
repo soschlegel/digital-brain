@@ -148,7 +148,7 @@ export async function importMail(actor: Actor, raw: MailImportInput, deps: MailD
   let appendTo: { id: string; version: number; content: string } | null = null;
   if (input.mode === "append") {
     const note = input.noteId ? await prisma.note.findUnique({ where: { id: input.noteId }, select: { id: true, projectId: true, topicId: true, version: true, content: true } }) : null;
-    if (!note) throw new NotFoundError("Notiz nicht gefunden.");
+    if (!note) throw new NotFoundError();
     place = { projectId: note.projectId, topicId: note.topicId };
     await requireContentRole(actor, place, "EDITOR");
     appendTo = note;

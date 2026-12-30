@@ -291,7 +291,7 @@ export async function insertGoogleEvent(actor: Actor, raw: { noteId: string; key
   const key = z.string().regex(SUGGESTION_KEY_RE).parse(raw.key);
   const ev = calendarEventSchema.parse(raw.event);
   const note = await prisma.note.findUnique({ where: { id: z.string().min(1).max(100).parse(raw.noteId) }, select: { id: true, projectId: true, topicId: true, archivedAt: true } });
-  if (!note) throw new NotFoundError("Notiz nicht gefunden.");
+  if (!note) throw new NotFoundError();
   // Vor dem Anlegen beim Anbieter prüfen: archivierte Projekte, Topics und Notizen nehmen keine Einträge an (Regel 7).
   await requireEntryRole(actor, note, "VIEWER", { changes: true });
   const target = await calendarTargetFor(actor.userId, note);

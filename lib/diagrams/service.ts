@@ -181,7 +181,7 @@ async function hasPreview(id: string): Promise<boolean> {
 async function loadWithRole(actor: Actor, diagramId: string, min: MemberRole) {
   const id = idSchema.parse(diagramId);
   const diagram = await prisma.diagram.findUnique({ where: { id }, select: { ...summarySelect, createdBy: authorSelect } });
-  if (!diagram) throw new NotFoundError("Grafik nicht gefunden.");
+  if (!diagram) throw new NotFoundError();
   const role = await requireContentRole(actor, { projectId: diagram.projectId, topicId: diagram.topicId }, min);
   return { diagram, role };
 }

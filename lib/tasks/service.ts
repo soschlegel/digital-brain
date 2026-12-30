@@ -318,7 +318,7 @@ export type SetTaskDoneResult = { changed: boolean; noteId: string; version: num
  */
 export async function setTaskDone(actor: Actor, taskId: string, done: boolean): Promise<SetTaskDoneResult> {
   const task = await prisma.task.findUnique({ where: { id: id.parse(taskId) }, include: { note: { select: { projectId: true, topicId: true } } } });
-  if (!task) throw new NotFoundError("Aufgabe nicht gefunden.");
+  if (!task) throw new NotFoundError();
   await requireContentRole(actor, { projectId: task.note.projectId, topicId: task.note.topicId }, "EDITOR");
   for (let attempt = 0; ; attempt++) {
     const note = await prisma.note.findUnique({ where: { id: task.noteId }, select: { id: true, content: true, version: true } });
@@ -461,7 +461,7 @@ export async function addTaskToList(actor: Actor, raw: AddTaskToListInput): Prom
   if (!text) throw new ValidationError("Text des Eintrags fehlt.");
   if (text.length > TASK_TEXT_MAX) throw new ValidationError(`Eintrag ist zu lang (höchstens ${TASK_TEXT_MAX} Zeichen).`);
   const place = await prisma.note.findUnique({ where: { id: input.noteId }, select: { projectId: true, topicId: true } });
-  if (!place) throw new NotFoundError("Notiz nicht gefunden.");
+  if (!place) throw new NotFoundError();
   await requireContentRole(actor, place, "EDITOR");
   for (let attempt = 0; ; attempt++) {
     const note = await prisma.note.findUnique({ where: { id: input.noteId }, select: { content: true, version: true } });

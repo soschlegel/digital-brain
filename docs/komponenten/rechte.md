@@ -154,6 +154,18 @@ Festlegungen darüber hinaus:
   ob die Person noch keine Spuren hat und nicht der letzte aktive Admin
   ist, prüft der Dienst in seiner Transaktion ([benutzerverwaltung.md](benutzerverwaltung.md#nutzer-löschen)).
 - Unsichtbares liefert 404 (`NotFoundError`), sichtbar aber zu wenig Recht 403.
+- **Unbekannt und unsichtbar sind nicht zu unterscheiden** (Issue #186), weder am
+  Status noch am Text. Wer etwas zu einer übergebenen Id lädt und nichts findet,
+  wirft `new NotFoundError()` **ohne eigenen Text**; lib/access wirft dieselbe
+  Vorgabe. Eigene Texte („Version nicht gefunden.“) erst nach bestandener
+  Prüfung. Braucht der fehlende Fall doch eine eigene Meldung, muss der
+  unsichtbare sie auch bekommen (`requireWritableNoteOfTask`, `requireMoveTarget`).
+  Beim Verschieben im selben Projekt prüft `requireContentRole`, ob das Topic
+  dazugehört; keine Vorabprüfung mit eigenem Fehler. `tests/db/not-found.db.test.ts`
+  vergleicht beide Fälle je Weg, neue Wege kommen dort in die Tabelle.
+  Nicht ausgeglichen: Die Antwortzeit (bei unsichtbar läuft eine Abfrage mehr).
+- **Topic löschen** (`requireTopicDeleter`): Verwalter des Projekts, auch bei einem für
+  sie verborgenen Topic; sonst 403, wenn das Topic sichtbar ist, und 404, wenn nicht.
 - **Privat schalten** (`canSetProjectPrivacy`): nur der Eigentümer über die
   Web-Sitzung, ein und aus — kein Manager, kein Admin, kein API-Key.
 - **Private Projekte beaufsichtigen** (`canOverseePrivateProjects`,

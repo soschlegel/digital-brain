@@ -157,7 +157,7 @@ describe.skipIf(!hasTestDb)("Links mit Datenbank", () => {
     expect(await prisma.auditLog.count({ where: { action: "bookmark.move", entityId: b.id } })).toBe(1);
 
     const other = await makeProject(owner.id, ["fremd"]);
-    await expect(moveBookmark(actor, b.id, { topicId: other.topics[0].id })).rejects.toThrow(/gehört nicht zu diesem Projekt/);
+    await expect(moveBookmark(actor, b.id, { topicId: other.topics[0].id })).rejects.toMatchObject({ status: 404 });
 
     await deleteBookmark(actor, b.id);
     expect(await prisma.bookmark.count({ where: { id: b.id } })).toBe(0);

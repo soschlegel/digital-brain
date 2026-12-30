@@ -36,10 +36,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ dropId: 
     if (inlineType && inlineType !== "application/pdf") {
       headers.set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
     }
-    if (inlineType === "application/pdf") {
-      headers.set("X-Frame-Options", "SAMEORIGIN");
-      headers.set("Content-Security-Policy", "frame-ancestors 'self'");
-    }
     return new Response(Readable.toWeb(stream) as ReadableStream<Uint8Array>, { status: 200, headers });
   } catch (err) {
     return apiError(err);
