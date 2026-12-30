@@ -76,6 +76,8 @@
 - `tests/misc/route-guards.test.ts`: statische Prüfung, dass jeder ändernde
   Route-Handler zuerst die gemeinsame Herkunftsregel anwendet oder mit
   Grund ausgenommen ist ([http.md](http.md#grundregel)).
+- `tests/db/not-found.db.test.ts`: Tabelle der Wege mit Id — verborgen und
+  unbekannt müssen dieselbe Antwort geben ([rechte.md](rechte.md)).
 - `tests/misc/request-guards.test.ts`: Schutzhelfer der Route-Handler aus
   `lib/http` ([http.md](http.md)) — Herkunftsregeln als Tabelle,
   `readJsonLimited`, `apiError` (Fehlerklasse → Status), `rejectCrossSite`,

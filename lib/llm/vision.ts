@@ -201,7 +201,7 @@ export async function visionAvailableFor(place: Place, f: { name: string; mimeTy
 /** „Mit KI lesen“ (EDITOR, nicht im archivierten Projekt): liest die Datei neu mit dem Bildmodell des Ortes. */
 export async function readFileWithAi(actor: Actor, fileId: string): Promise<void> {
   const f = await fileWithState(fileId);
-  if (!f) throw new NotFoundError("Datei nicht gefunden.");
+  if (!f) throw new NotFoundError();
   const place = { projectId: f.projectId, topicId: f.topicId };
   await requireContentRole(actor, place, "EDITOR", { changes: true });
   if (!visionCandidate(f)) throw new ValidationError("Diese Datei ist kein Scan und kein Foto, oder ihr Bildformat kann das Bildmodell nicht lesen.");

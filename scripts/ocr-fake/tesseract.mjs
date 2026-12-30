@@ -12,6 +12,7 @@
 //   OCR_TEST_EMPTY=1    nichts erkannt
 //   OCR_TEST_FAIL=1     Fehler (Exit 1)
 //   OCR_TEST_FAIL_PAGES Fehler nur bei diesen Seiten eines PDFs bzw. mehrseitigen TIFF (z. B. „2,4“)
+//   OCR_TEST_UNREADABLE_PAGES  Bilddaten dieser TIFF-Seiten unlesbar: wie das echte Programm Meldung auf stderr, kein Text, Exit 0
 //   OCR_TEST_IMAGE_PAGES  so viele Seiten im Bild (mehrseitiges TIFF), getrennt mit Seitenvorschub
 // Mit `-c tessedit_page_number=N` (ab 0) liest es nur diese Seite und meldet wie
 // das echte Programm „Page N+1“ auf stderr (nicht für die erste); Seiten hinter
@@ -50,6 +51,10 @@ const failPages = (process.env.OCR_TEST_FAIL_PAGES ?? "").split(",").filter(Bool
 if (process.env.OCR_TEST_FAIL === "1" || failPages.some((p) => path.basename(input) === `seite-${p}.png` || p === String(page))) {
   console.error("Schein-tesseract: Fehler");
   process.exit(1);
+}
+if ((process.env.OCR_TEST_UNREADABLE_PAGES ?? "").split(",").includes(String(page ?? 1))) {
+  console.error("Error in pixReadFromTiffStream: spp = 2, read fail at line 0");
+  process.exit(0);
 }
 if (page && process.env.OCR_TEST_IMAGE_PAGES && page > Number(process.env.OCR_TEST_IMAGE_PAGES)) process.exit(0);
 if (page && page > 1) console.error(`Page ${page}`);

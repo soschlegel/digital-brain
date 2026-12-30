@@ -668,7 +668,7 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
       expect(await index("FILE", s.file.id)).toMatchObject({ result: "indexed" });
 
       process.env.OCR_TEST_IMAGE_PAGES = "3";
-      const many = await upload("fax3.tiff", Buffer.from(`OCR-TEST tiff ${++run}`));
+      const many = await upload("fax3.tiff", Buffer.from(`II*\0OCR-TEST tiff ${++run}`));
       expect(await runOcrJob(many.payload)).toBe("done");
       expect(await many.line()).toBe("Text per Texterkennung gelesen (3 Seiten, regelbasiert ohne KI).");
     });
@@ -749,7 +749,7 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
     type OcrPayload = { fileId: string; sha256: string; pages?: number[]; pagesTotal?: number; force?: boolean };
     let run = 0;
     afterEach(async () => {
-      for (const k of ["OCR_TEST_FAIL", "OCR_TEST_FAIL_PAGES", "OCR_TEST_EMPTY", "OCR_TEST_RASTER_DAMAGED_PAGES"]) delete process.env[k];
+      for (const k of ["OCR_TEST_FAIL", "OCR_TEST_FAIL_PAGES", "OCR_TEST_EMPTY", "OCR_TEST_RASTER_DAMAGED_PAGES", "OCR_TEST_UNREADABLE_PAGES"]) delete process.env[k];
       await prisma.job.deleteMany({});
     });
     const upload = async (name: string, content: Buffer) => {
@@ -806,6 +806,30 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
       const damaged = await scan(2);
       expect(await runOcrJob(damaged.payload)).toBe("empty");
       await expectRetry(damaged, true);
+    });
+
+    it("TIFF mit unlesbaren Bilddaten, auch auf der ersten Seite: Hinweis statt „kein Text“ (Issue #187)", async () => {
+      process.env.OCR_TEST_UNREADABLE_PAGES = "1";
+      const one = await tiff(1);
+      expect(await runOcrJob(one.payload)).toBe("empty");
+      expect(await one.line()).toBe("Texterkennung: kein Text erkannt. Seite 1 ließ sich nicht lesen: Die Seite ist vermutlich beschädigt.");
+      await expectRetry(one, true);
+      const first = await tiff(3);
+      expect(await runOcrJob(first.payload)).toBe("partial");
+      expect(await first.line()).toBe("Text per Texterkennung gelesen (2 Seiten, regelbasiert ohne KI) — Seite 1 ließ sich nicht lesen: Die Seite ist vermutlich beschädigt.");
+      process.env.OCR_TEST_UNREADABLE_PAGES = "1,2,3";
+      const all = await tiff(3);
+      expect(await runOcrJob(all.payload)).toBe("empty");
+      await expectRetry(all, true);
+    });
+
+    it("Datei mit Bildendung, aber ohne Bild darin, kommt nie an tesseract (Issue #187)", async () => {
+      // Der Schein-tesseract läse sie; das echte Programm nähme sie als Liste von Bildpfaden.
+      for (const name of ["liste.tif", "liste.png"]) {
+        const s = await upload(name, Buffer.from(`/daten/fremd/OCR-TEST-${++run}\n`));
+        expect(await runOcrJob(s.payload)).toBe("empty");
+        expect(await s.line()).toBe("Texterkennung: kein Text erkannt. Seite 1 ließ sich nicht lesen: Die Datei ist kein Bild oder beschädigt.");
+      }
     });
 
     it("sauberer Lauf ohne Fund: kein Knopf, auch wenn einzelne Seiten unlesbar waren", async () => {

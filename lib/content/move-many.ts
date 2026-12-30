@@ -27,7 +27,7 @@ import { z } from "zod";
 import { readableWhere, requireMoveTarget, topicsHaveOwnRoles, type Actor } from "@/lib/access";
 import { planBookmarkMove, moveBookmark } from "@/lib/bookmarks/service";
 import { planDiagramMove, moveDiagram } from "@/lib/diagrams/service";
-import { AccessDeniedError, AppError, ArchivedProjectError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { AccessDeniedError, AppError, ArchivedProjectError, ConflictError, NOT_FOUND_MESSAGE, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { openPublicShareCounts, publiclySharedTopicIds } from "@/lib/shares/service";
 
@@ -133,7 +133,7 @@ export function rejectionOf(err: unknown): { code: MoveManyRejectCode; reason: s
     return { code: "ARCHIVED", reason };
   }
   if (err instanceof AccessDeniedError) return { code: "FORBIDDEN", reason: "Am bisherigen Ort darfst du nur lesen — verschieben darf nur, wer dort bearbeiten darf." };
-  if (err instanceof NotFoundError) return { code: "NOT_FOUND", reason: "Nicht gefunden — gelöscht oder für dich nicht sichtbar." };
+  if (err instanceof NotFoundError) return { code: "NOT_FOUND", reason: NOT_FOUND_MESSAGE };
   if (err instanceof ConflictError) return { code: "CONFLICT", reason: err.message };
   if (err instanceof ValidationError) return { code: "VALIDATION", reason: err.message };
   if (err instanceof z.ZodError) return { code: "VALIDATION", reason: "Ungültige Angabe." };

@@ -5,7 +5,10 @@
  * (Rasterbilder ohne SVG, PDF, reiner Text — Text immer als text/plain),
  * sonst `attachment` mit application/octet-stream. Immer `nosniff`; für
  * Inline-Antworten (außer PDF, dessen Browser-Betrachter Skripte braucht)
- * zusätzlich eine CSP, die nichts nachlädt und nichts ausführt.
+ * zusätzlich eine CSP, die nichts nachlädt und nichts ausführt. Einbetten
+ * lässt sich nichts davon, auch kein PDF: Es gilt das globale
+ * X-Frame-Options: DENY aus next.config.mjs („Im Browser öffnen“ ist ein
+ * eigener Tab, die App zeigt PDFs mit pdf.js).
  *
  * Range-Anfragen (`Range: bytes=a-b`, ein Bereich) beantwortet die Route mit
  * 206 — der PDF-Betrachter der App (pdf.js) lädt große Dateien so in
@@ -55,13 +58,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ fileId: 
     setContentLength(headers, meta.size);
     if (inlineType && inlineType !== "application/pdf") {
       headers.set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
-    }
-    if (inlineType === "application/pdf") {
-      // „Im Browser öffnen“ zeigt das PDF im Betrachter des Browsers (eigener
-      // Tab). Einbetten nur von der eigenen Seite (frame-ancestors hat Vorrang
-      // vor dem globalen X-Frame-Options: DENY aus next.config.mjs).
-      headers.set("X-Frame-Options", "SAMEORIGIN");
-      headers.set("Content-Security-Policy", "frame-ancestors 'self'");
     }
     if (req.headers.get("if-none-match") === etag) {
       stream.destroy();

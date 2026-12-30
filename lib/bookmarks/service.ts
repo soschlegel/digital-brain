@@ -26,7 +26,7 @@ import { atLeast, readableWhereAtPlaces, requireContentRole, requireEntryRole, t
 import { audit } from "@/lib/audit";
 import { onePlace, type ListPlaces, type PlacesPage } from "@/lib/content/list-places";
 import { entryArchivedWhere, type ArchivedFilter } from "@/lib/content/archive-filter";
-import { ArchivedEntryError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { ArchivedEntryError, ConflictError, NotFoundError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { parseTagList, TAGS_PER_SOURCE_MAX } from "@/lib/tags/normalize";
@@ -192,7 +192,7 @@ const summarySelect = {
 
 async function loadOr404(bookmarkId: string, db: Db = prisma) {
   const b = await db.bookmark.findUnique({ where: { id: bookmarkId } });
-  if (!b) throw new NotFoundError("Link nicht gefunden.");
+  if (!b) throw new NotFoundError();
   return b;
 }
 
@@ -272,7 +272,7 @@ export async function listBookmarksAtPlaces(
 export async function getBookmark(actor: Actor, bookmarkId: string): Promise<BookmarkDetail> {
   // Link samt Autoren in einer Abfrage; zurück kommt er erst nach der Rechteprüfung.
   const bookmark = await prisma.bookmark.findUnique({ where: { id: id.parse(bookmarkId) }, include: { createdBy: userSelect, updatedBy: userSelect } });
-  if (!bookmark) throw new NotFoundError("Link nicht gefunden.");
+  if (!bookmark) throw new NotFoundError();
   const role = await requireContentRole(actor, { projectId: bookmark.projectId, topicId: bookmark.topicId }, "VIEWER");
   // Archivierter Link (Regel 7b): lesbar, aber für niemanden bearbeitbar.
   return { ...bookmark, role, canEdit: atLeast(role, "EDITOR") && bookmark.archivedAt === null };
@@ -432,10 +432,7 @@ export async function planBookmarkMove(actor: Actor, bookmarkId: string, target:
   if (crossesProject(from, target)) return { item: bookmark, from, to: await resolveCrossProjectTarget(actor, target) };
   const topicId = target.topicId ? id.parse(target.topicId) : null;
   if (topicId === bookmark.topicId) return { item: bookmark, from, to: null };
-  if (topicId) {
-    const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
-    if (!t || t.projectId !== bookmark.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
-  }
+  // requireContentRole prüft auch, dass das Topic zum Projekt gehört (sonst 404, wie bei einem verborgenen).
   await requireContentRole(actor, { projectId: bookmark.projectId, topicId }, "EDITOR");
   return { item: bookmark, from, to: { projectId: bookmark.projectId, topicId } };
 }

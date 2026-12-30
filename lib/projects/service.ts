@@ -13,6 +13,7 @@ import {
   requireProjectManager,
   requireProjectPrivacyOwner,
   requireTopicCreator,
+  requireTopicDeleter,
   requireTopicManager,
   type Actor,
 } from "@/lib/access";
@@ -242,9 +243,9 @@ export async function updateTopic(actor: Actor, topicId: string, raw: TopicInput
 
 /** Topic löschen ist Projektverwaltung (Projekt-Manager). Inhalte des Topics fallen mit. */
 export async function deleteTopic(actor: Actor, topicId: string) {
+  await requireTopicDeleter(actor, topicId);
   const topic = await prisma.topic.findUnique({ where: { id: topicId } });
-  if (!topic) throw new NotFoundError("Topic nicht gefunden.");
-  await requireProjectManager(actor, topic.projectId);
+  if (!topic) throw new NotFoundError();
   await prisma.$transaction(async (tx) => {
     await auditPublicSharesOnDelete(tx, "TOPIC", topicId, actor);
     await tx.topic.delete({ where: { id: topicId } });

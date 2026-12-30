@@ -75,7 +75,7 @@ export async function requestBookmarkFetchIfEnabled(bookmarkId: string): Promise
 /** „Neu abrufen“ — braucht EDITOR am Ort des Links und den eingeschalteten Abruf. */
 export async function refetchBookmark(actor: Actor, bookmarkId: string): Promise<void> {
   const b = await prisma.bookmark.findUnique({ where: { id: bookmarkIdInput.parse(bookmarkId) }, select: { id: true, projectId: true, topicId: true, url: true, archivedAt: true } });
-  if (!b) throw new NotFoundError("Link nicht gefunden.");
+  if (!b) throw new NotFoundError();
   await requireEntryRole(actor, b, "EDITOR");
   if (!(await isBookmarkFetchEnabled())) throw new ValidationError("Das Abrufen von Zielseiten ist in dieser Installation ausgeschaltet.");
   await requestBookmarkFetch(b.id);

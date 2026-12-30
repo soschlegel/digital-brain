@@ -67,8 +67,18 @@ export class ArchivedEntryError extends ArchivedProjectError {
   }
 }
 
+/** Eine Meldung für beides: „gibt es nicht“ und „kein Leserecht“. */
+export const NOT_FOUND_MESSAGE = "Nicht gefunden — gelöscht oder für dich nicht sichtbar.";
+
+/**
+ * Fehlt etwas, das zu einer übergebenen Id gehört, immer OHNE eigenen Text
+ * werfen: lib/access wirft für Unsichtbares dieselbe Vorgabe, und jeder andere
+ * Wortlaut verriete, ob es die Id gibt. Eigene Texte („Version nicht
+ * gefunden.“) erst nach bestandener Rechteprüfung oder dort, wo beide Fälle an
+ * derselben Stelle enden.
+ */
 export class NotFoundError extends AppError {
-  constructor(message = "Nicht gefunden.") {
+  constructor(message = NOT_FOUND_MESSAGE) {
     super(message, 404);
   }
 }

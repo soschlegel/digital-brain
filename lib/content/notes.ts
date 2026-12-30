@@ -17,7 +17,7 @@ import { z } from "zod";
 
 import { atLeast, readableWhere, readableWhereAtPlaces, requireContentRole, requireEntryRole, type Actor, type MemberRole } from "@/lib/access";
 import { audit, auditAutosave } from "@/lib/audit";
-import { ArchivedEntryError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { ArchivedEntryError, ConflictError, NotFoundError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { publish } from "@/lib/realtime/events";
@@ -95,7 +95,7 @@ export type NoteDetail = Note & {
 
 async function loadNoteOr404(noteId: string, db: Db = prisma) {
   const note = await db.note.findUnique({ where: { id: noteId } });
-  if (!note) throw new NotFoundError("Notiz nicht gefunden.");
+  if (!note) throw new NotFoundError();
   return note;
 }
 
@@ -221,7 +221,7 @@ export async function getNote(actor: Actor, noteId: string): Promise<NoteDetail>
   // Notiz samt Autoren in einer Abfrage; zurück kommt sie erst nach der Rechteprüfung (wie requireNote).
   const author = { select: { email: true, name: true } } as const;
   const note = await prisma.note.findUnique({ where: { id: id.parse(noteId) }, include: { createdBy: author, updatedBy: author } });
-  if (!note) throw new NotFoundError("Notiz nicht gefunden.");
+  if (!note) throw new NotFoundError();
   const role = await requireContentRole(actor, { projectId: note.projectId, topicId: note.topicId }, "VIEWER");
   // Archivierte Notiz (Regel 7b): lesbar, aber für niemanden bearbeitbar.
   return { ...note, role, canEdit: atLeast(role, "EDITOR") && note.archivedAt === null };
@@ -404,10 +404,7 @@ export async function planNoteMove(actor: Actor, noteId: string, target: MoveTar
   if (crossesProject(from, target)) return { item: note, from, to: await resolveCrossProjectTarget(actor, target) };
   const topicId = target.topicId ? id.parse(target.topicId) : null;
   if (topicId === note.topicId) return { item: note, from, to: null };
-  if (topicId) {
-    const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
-    if (!t || t.projectId !== note.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
-  }
+  // requireContentRole prüft auch, dass das Topic zum Projekt gehört (sonst 404, wie bei einem verborgenen).
   await requireContentRole(actor, { projectId: note.projectId, topicId }, "EDITOR");
   return { item: note, from, to: { projectId: note.projectId, topicId } };
 }

@@ -21,7 +21,7 @@ import { prisma } from "@/lib/prisma";
 import { projectColorOf, type ProjectColor } from "@/lib/projects/colors";
 import { projectIconOf, type ProjectIcon } from "@/lib/projects/icons";
 
-import { lockNote, publishNote, recordBeside, requireWritableNote } from "./beside-note";
+import { lockNote, publishNote, recordBeside, requireWritableNote, requireWritableNoteOfTask } from "./beside-note";
 import type { TaskLock } from "./collection";
 import { publishTaskLinked } from "./events";
 import { normalizeTaskText } from "./parse";
@@ -108,9 +108,7 @@ async function requireReadableTarget(actor: Actor, target: LinkTarget): Promise<
  */
 export async function setTaskPlaceLink(actor: Actor, taskId: string, rawTarget: LinkTarget, linked: boolean): Promise<{ changed: boolean; noteId: string }> {
   const target = linkTargetInput.parse(rawTarget);
-  const found = await prisma.task.findUnique({ where: { id: id.parse(taskId) }, select: { noteId: true } });
-  if (!found) throw new NotFoundError("Die Aufgabe gibt es nicht mehr — ihre Zeile wurde in der Notiz entfernt oder ganz neu geschrieben.");
-  const checked = await requireWritableNote(actor, found.noteId);
+  const checked = await requireWritableNoteOfTask(actor, id.parse(taskId));
   await requireReadableTarget(actor, target);
   return prisma.$transaction(async (tx) => {
     // Unter der Sperre der Notiz: Der Abgleich kann die Aufgabe nicht gleichzeitig entfernen, und zwei gleiche Aufträge laufen nacheinander.
@@ -167,7 +165,7 @@ export type OrphanPlaceLinks = PlaceLinks & { taskText: string };
 /** Verwaiste Verknüpfungen einer Notiz (ihre Aufgabenzeile gibt es nicht mehr), älteste zuerst. Leserecht genügt. */
 export async function listOrphanPlaceLinks(actor: Actor, noteId: string): Promise<OrphanPlaceLinks[]> {
   const note = await prisma.note.findUnique({ where: { id: id.parse(noteId) }, select: { projectId: true, topicId: true } });
-  if (!note) throw new NotFoundError("Notiz nicht gefunden.");
+  if (!note) throw new NotFoundError();
   await requireContentRole(actor, note, "VIEWER");
   const rows = await prisma.taskPlaceLink.findMany({
     where: { noteId, taskId: null },

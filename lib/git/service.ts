@@ -194,7 +194,7 @@ function auditBase(r: Pick<Repo, "id" | "projectId" | "topicId">) {
 
 async function requireRepo(actor: Actor, repoId: string, min: MemberRole): Promise<{ repo: RepoRow; role: MemberRole }> {
   const repo = await prisma.repo.findUnique({ where: { id: id.parse(repoId) }, include: withPlace });
-  if (!repo) throw new NotFoundError("Repo nicht gefunden.");
+  if (!repo) throw new NotFoundError();
   const role = await requireContentRole(actor, { projectId: repo.projectId, topicId: repo.topicId }, min);
   return { repo, role };
 }
@@ -246,7 +246,7 @@ export async function getRepo(actor: Actor, repoId: string): Promise<RepoDetail>
 /** Repo über Projekt und Kurzname (Seiten, Git-Adresse). Unsichtbar → NotFoundError. */
 export async function getRepoBySlug(actor: Actor, projectId: string, repoSlug: string): Promise<RepoDetail> {
   const r = await prisma.repo.findUnique({ where: { projectId_slug: { projectId: id.parse(projectId), slug: repoSlug.toLowerCase() } }, select: { id: true } });
-  if (!r) throw new NotFoundError("Repo nicht gefunden.");
+  if (!r) throw new NotFoundError();
   return getRepo(actor, r.id);
 }
 
@@ -273,10 +273,6 @@ async function uniqueSlug(projectId: string, wanted: string | undefined, fromNam
 export async function createRepo(actor: Actor, raw: CreateRepoInput): Promise<RepoDetail> {
   const input = createRepoInput.parse(raw);
   await requireContentRole(actor, { projectId: input.projectId, topicId: input.topicId }, "EDITOR");
-  if (input.topicId) {
-    const t = await prisma.topic.findUnique({ where: { id: input.topicId }, select: { projectId: true } });
-    if (!t || t.projectId !== input.projectId) throw new ValidationError("Topic gehört nicht zu diesem Projekt.");
-  }
   const defaultBranch = input.kind === "HOSTED" ? assertRefName(input.defaultBranch, "Standard-Branch") : "main";
   const remoteUrl = input.kind === "MIRROR" ? normalizedRemote(input.remoteUrl) : null;
   const tokenEnc = input.kind === "MIRROR" && input.accessToken ? sealSecret(input.accessToken, TOKEN_PURPOSE) : null;
@@ -427,10 +423,7 @@ export async function moveRepo(actor: Actor, repoId: string, target: { topicId: 
   } else {
     const topicId = target.topicId ? id.parse(target.topicId) : null;
     if (topicId === repo.topicId) return getRepo(actor, repo.id);
-    if (topicId) {
-      const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
-      if (!t || t.projectId !== repo.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
-    }
+    // requireContentRole prüft auch, dass das Topic zum Projekt gehört (sonst 404, wie bei einem verborgenen).
     await requireContentRole(actor, { projectId: repo.projectId, topicId }, "EDITOR");
     to = { projectId: repo.projectId, topicId };
   }
@@ -681,7 +674,7 @@ async function settleDefaultBranch(gitDir: string, current: string): Promise<str
 export async function commitRepoFiles(actor: Actor, repoId: string, raw: CommitFilesInput): Promise<CommitFilesResult> {
   const input = commitFilesInput.parse(raw);
   const found = await prisma.repo.findUnique({ where: { id: id.parse(repoId) }, select: { id: true, projectId: true, topicId: true, kind: true } });
-  if (!found) throw new NotFoundError("Repo nicht gefunden.");
+  if (!found) throw new NotFoundError();
   await requireRepoCommitter(actor, found);
 
   // Eingaben vollständig prüfen, bevor git läuft.

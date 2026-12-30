@@ -16,7 +16,7 @@ import { z } from "zod";
 
 import { atLeast, readableWhereAtPlaces, requireContentRole, type Actor, type MemberRole } from "@/lib/access";
 import { audit } from "@/lib/audit";
-import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { ConflictError, NotFoundError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
 import { moveIndex, removeIndex, requestIndex } from "@/lib/rag/indexing";
 import { parseTagList, type TagName } from "@/lib/tags/normalize";
@@ -116,7 +116,7 @@ export type CreateFileInput = {
 
 async function loadFileOr404(fileId: string, db: Db = prisma) {
   const file = await db.fileEntry.findUnique({ where: { id: id.parse(fileId) } });
-  if (!file) throw new NotFoundError("Datei nicht gefunden.");
+  if (!file) throw new NotFoundError();
   return file;
 }
 
@@ -450,10 +450,7 @@ export async function planFileMove(
     const topicId = target.topicId === undefined ? file.topicId : target.topicId ? id.parse(target.topicId) : null;
     if (folder === file.folder && topicId === file.topicId) return { item: file, from, to: null, folder };
     if (topicId !== file.topicId) {
-      if (topicId) {
-        const t = await prisma.topic.findUnique({ where: { id: topicId }, select: { projectId: true } });
-        if (!t || t.projectId !== file.projectId) throw new ValidationError("Ziel-Topic gehört nicht zu diesem Projekt.");
-      }
+      // requireContentRole prüft auch, dass das Topic zum Projekt gehört (sonst 404, wie bei einem verborgenen).
       await requireContentRole(actor, { projectId: file.projectId, topicId }, "EDITOR");
     }
     to = { projectId: file.projectId, topicId };

@@ -7,6 +7,23 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-30.2 — Einheitliche Meldung „Nicht gefunden“, sicherere Texterkennung ([#188](https://github.com/soschlegel/digital-brain/pull/188))
+
+- **Kein Rückschluss auf Fremdes:** Fehlt ein Inhalt oder darfst du ihn nicht sehen,
+  meldet die App jetzt in beiden Fällen dasselbe, meist „Nicht gefunden — gelöscht
+  oder für dich nicht sichtbar.“ Bisher unterschied sich der Wortlaut an manchen Stellen, und daran
+  ließ sich ablesen, ob es den Inhalt gibt. Das gilt auch, wenn du beim Verschieben
+  ein Topic angibst, das du nicht sehen darfst.
+- **Beschädigte TIFF-Dateien:** Lässt sich die erste oder einzige Seite nicht
+  lesen, steht das jetzt unter **Erstauswertung** dabei. Bisher hieß es nur „kein
+  Text erkannt“, oder die Seite fehlte ohne Hinweis. Ließ sich gar keine Seite
+  lesen, gibt es auch hier **Erneut lesen**. TIFF-Dateien in einer Bauart, die die
+  App nicht lesen kann, nennt sie ebenfalls.
+- **Sicherheit:** Die Texterkennung liest nur noch Dateien, die wirklich Bilder
+  sind. Bisher konnte eine präparierte Datei mit Bildendung sie dazu bringen,
+  andere Bilder auf dem Server zu lesen; dafür musste man deren genauen
+  Speicherort kennen.
+
 ## 2026-12-30.1 — Vorschau für HTML-Dateien ([#185](https://github.com/soschlegel/digital-brain/pull/185))
 
 - **HTML-Dateien ausprobieren:** Auf der Seite einer HTML-Datei gibt es über dem
