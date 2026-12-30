@@ -34,6 +34,7 @@ import { requestIndex } from "@/lib/rag/indexing";
 import { assertDataPath, runTool, ToolError } from "@/lib/transcription/tools";
 
 import { OCR_DPI, OCR_IMAGE_TYPES, OCR_LANGUAGES, OCR_MAX_IMAGE_BYTES, OCR_PAGE_TIMEOUT_MS, ocrBin, ocrMaxPages, ocrTimeoutMs } from "./config";
+import { hasImageSignature, imageReadProblem, NOT_AN_IMAGE } from "./image";
 import { joinNotes, limitNote, noteSaysNothingRead, unreadableNote, type PageFailure } from "./notes";
 import { knownPageCount, type OcrPage } from "./pages";
 import { DAMAGED_PAGE, rasterizePage } from "./raster";
@@ -219,7 +220,8 @@ export async function textlessPages(f: { name: string; mimeType: string; size: n
 /**
  * Meldet tesseract beim Lesen einer einzelnen TIFF-Seite nicht „Page n“, konnte
  * es sie nicht öffnen: Es endet dann trotzdem mit Exit 0 und ohne Text (in der
- * Fassung im Image nachgestellt). Die erste Seite meldet es nie.
+ * Fassung im Image nachgestellt). Die erste Seite meldet es nie; dort zeigt es
+ * nur `imageReadProblem`.
  */
 function tiffPageMissing(stderr: string, page: number): boolean {
   return page > 1 && !new RegExp(`^Page ${page}\\s*$`, "m").test(stderr);
@@ -240,6 +242,7 @@ export async function runOcrJob(payload: OcrPayload, opts: OcrRunOptions = {}): 
   const max = ocrMaxPages(env);
   const started = Date.now();
   const deadline = started + ocrTimeoutMs(env);
+  const readable = isPdf || (await hasImageSignature(blobPath(f.sha256)));
   // Mehrseitiges TIFF: Seite für Seite wie ein PDF, damit Seitengrenze und Zeitlimit je Seite gelten (Issue #180).
   const tiffPages = isPdf ? null : await tiffPageCount(blobPath(f.sha256));
   const multiTiff = tiffPages !== null && tiffPages > 1;
@@ -265,6 +268,11 @@ export async function runOcrJob(payload: OcrPayload, opts: OcrRunOptions = {}): 
   const failures: PageFailure[] = [];
   try {
     for (const page of wanted) {
+      // Nie an tesseract geben: Es läse die Datei als Liste von Bildpfaden (./image.ts).
+      if (!readable) {
+        failures.push({ page, reason: NOT_AN_IMAGE });
+        continue;
+      }
       const left = deadline - Date.now();
       if (left <= 1000) {
         timedOut = `Zeitlimit erreicht: ${clean ? done : 0} von ${total ?? wanted.length} Seiten erkannt.`;
@@ -295,9 +303,11 @@ export async function runOcrJob(payload: OcrPayload, opts: OcrRunOptions = {}): 
       try {
         const res = await runTool(ocrBin("tesseract", env), tesseractArgs(image, multiTiff ? page : undefined), { timeoutMs, signal: opts.signal, env, maxStdout: 2 * 1024 * 1024 });
         const text = cleanOcrText(res.stdout);
+        const problem = imageReadProblem(res.stderr) ?? (damaged || (multiTiff && tiffPageMissing(res.stderr, page)) ? DAMAGED_PAGE : null);
         if (text) found.push({ page, text });
-        else if (damaged || (multiTiff && tiffPageMissing(res.stderr, page))) {
-          failures.push({ page, reason: DAMAGED_PAGE });
+        else if (problem) {
+          failures.push({ page, reason: problem });
+          opts.log?.(`Seite ${page}: ${problem}`);
           continue;
         }
         clean++;
@@ -305,7 +315,9 @@ export async function runOcrJob(payload: OcrPayload, opts: OcrRunOptions = {}): 
         if (!isPdf && !multiTiff) done += res.stdout.match(/\f/g)?.length ?? 0;
       } catch (err) {
         if (err instanceof ToolError && (err.kind === "aborted" || err.kind === "missing")) throw err;
-        failures.push({ page, reason: err instanceof Error ? err.message.slice(0, 200) : "Fehler" });
+        const detail = err instanceof Error ? err.message : "Fehler";
+        failures.push({ page, reason: imageReadProblem(detail) ?? detail.slice(0, 200) });
+        opts.log?.(`Seite ${page}: ${detail}`);
       } finally {
         if (isPdf) await rm(image, { force: true }).catch(() => undefined);
       }

@@ -161,7 +161,11 @@ sie sind nicht vorgesehen.
   unter `DATA_DIR` (`assertDataPath`: Blob bzw. Arbeitsordner
   `DATA_DIR/texterkennung/<id>-<zufall>`, danach gelöscht), minimale
   Umgebung (plus `OMP_THREAD_LIMIT=1`, `TESSDATA_PREFIX`), nice 19,
-  Ausgabe begrenzt (2 MB).
+  Ausgabe begrenzt (2 MB). An Tesseract geht nur, was mit der Kennung eines
+  lesbaren Bildformats beginnt (`hasImageSignature`, `lib/ocr/image.ts`, Issue
+  #187): Anderes liest das Programm als **Liste von Bildpfaden** und öffnete so
+  fremde Bilder auf dem Server. Sonst heißt es „Die Datei ist kein Bild oder
+  beschädigt“.
 - **Grenzen:** `OCR_MAX_PAGES` (20) Seiten je Datei, `OCR_TIMEOUT_SECONDS`
   (900) je Datei, 180 s je Seite und Schritt, 200 dpi Graustufen; Bilder bis
   20 MB (PNG, JPEG, TIFF, WebP, BMP, GIF; kein SVG). Was nach dem Zeitlimit
@@ -212,7 +216,14 @@ sie sind nicht vorgesehen.
   (`-c tessedit_page_number`). Damit gelten `OCR_MAX_PAGES` („Nur n von m Seiten
   wurden gelesen.“), 180 s je Seite und das Zeitlimit je Datei; eine unlesbare
   Seite kostet nur sich selbst. Eine Seite, die Tesseract nicht öffnen kann,
-  endet mit Exit 0 ohne Text; erkannt wird sie an der fehlenden Zeile „Page n“.
+  endet mit Exit 0 ohne Text; erkannt wird sie an der fehlenden Zeile „Page n“
+  oder an der Fehlerausgabe (`imageReadProblem`, Issue #187). Für die erste oder
+  einzige Seite gibt es nur die Fehlerausgabe. Gekachelte und nach Farben
+  getrennt gespeicherte TIFF kann die Bibliothek nicht lesen: „Diese Art von TIFF
+  wird nicht unterstützt“. Bei manchen Schäden meldet sie nichts (verfälschtes
+  Fax/G4, farbiges LZW); die Seite gilt dann als leer. Fehlt durch Abschneiden das
+  Verzeichnis einer Seite, sind sie und alle dahinter nicht zählbar; gemeldet wird
+  nur die erste davon.
   Eine eingebettete Vorschau zählt als Seite (wie bei Tesseract). Das Bildmodell nimmt TIFF
   (und BMP) nicht an, „Mit KI lesen“ gibt es dort nicht. Früher hochgeladene
   TIFF liest „Neu indexieren“.
@@ -335,6 +346,8 @@ Texterkennung läuft ohnehin in Kindprozessen.
   Zeitlimit an allen Seiten, nicht nach leerem Lauf (Issue #182).
 - `tests/insights/ocr-read-nothing.test.ts`: die Regel dafür an gespeicherten
   Ergebnissen, auch in den Wortlauten früherer Fassungen.
+- `tests/insights/ocr-image.test.ts`: Bildkennung und Fehlerausgabe von
+  Tesseract (Issue #187); der Ablauf dazu in `tests/db/insights.db.test.ts`.
 - `tests/insights/tiff.test.ts`: Seitenzahl eines TIFF (beide Bytefolgen,
   BigTIFF, Kreis, abgeschnitten).
 - `tests/rag/compute-thread.test.ts`, `tests/db/worker-responsive.db.test.ts` (Issue #60).
@@ -350,5 +363,19 @@ Texterkennung läuft ohnehin in Kindprozessen.
 Seiten, mit und ohne Seitenliste, zerstörte Bilddaten auf einer Seite,
 mehrseitiges TIFF, Foto; am selben Tag Tesseract 5.3.0 mit
 `tessedit_page_number` an vierseitigen TIFF (Little/Big Endian, BigTIFF,
-abgeschnitten). **Nicht geprüft:** ein echtes Bildmodell,
-Erkennungsgüte bei schlechten Scans und Laufzeit auf dem NAS.
+abgeschnitten).
+
+**TIFF im ganzen Ablauf im Image geprüft** (30.12.2026, Issue #187; Upload → Worker
+→ Text → Suchindex, eigene Datenbank; Tesseract 5.3.0, Leptonica 1.82.0, libtiff
+4.5.0, Sprachdaten 4.1.0, pdftoppm 22.12.0; selbst erzeugte A4-Seiten mit
+Umlauten): ein- und dreiseitig (LZW, Deflate, JPEG, G4, Big Endian, BigTIFF),
+20 und 23 Seiten bei Grenze 20, leer, zehn kaputte Dateien. Alle lesbaren Seiten
+kamen mit dem richtigen Text an. „Erneut lesen“ nach echtem Zeitlimit las die
+Datei. Nach `docker stop` mitten im Lauf liest der nächste Start sie von vorn;
+nach hartem Ende (`docker kill`) erst, wenn die Sperre des Auftrags nach 30
+Minuten verfällt (hier zurückgestellt).
+**Messung auf dem Entwicklungsrechner** (Ryzen 7 5800X, ein Thread, wenig Text je
+Seite): 0,4–0,6 s je Seite, 20 Seiten in 8,5–11 s. Auf dem NAS dauert es länger.
+
+**Nicht geprüft:** ein echtes Bildmodell, Erkennungsgüte bei schlechten Scans und
+Laufzeit auf dem NAS.
