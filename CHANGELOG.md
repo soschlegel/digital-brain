@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-30.1 — Vorschau für HTML-Dateien
+## 2026-12-30.1 — Vorschau für HTML-Dateien ([#185](https://github.com/soschlegel/digital-brain/pull/185))
 
 - **HTML-Dateien ausprobieren:** Auf der Seite einer HTML-Datei gibt es über dem
   Quelltext jetzt den Knopf **Vorschau**. Damit läuft die Datei direkt in der App,
