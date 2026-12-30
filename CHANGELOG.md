@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-30.2 — Einheitliche Meldung „Nicht gefunden“, sicherere Texterkennung
+## 2026-12-30.2 — Einheitliche Meldung „Nicht gefunden“, sicherere Texterkennung ([#188](https://github.com/soschlegel/digital-brain/pull/188))
 
 - **Kein Rückschluss auf Fremdes:** Fehlt ein Inhalt oder darfst du ihn nicht sehen,
   meldet die App jetzt in beiden Fällen dasselbe, meist „Nicht gefunden — gelöscht
