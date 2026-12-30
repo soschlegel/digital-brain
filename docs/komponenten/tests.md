@@ -19,7 +19,8 @@
   und `zipFiles` (ZIP mit yazl, optional mit Wurzelordner) — für
   `tests/db/git-import.db.test.ts`, `tests/db/mcp-abap.db.test.ts`,
   `tests/git/abap-packages.test.ts` und `e2e/abap.spec.ts`.
-- **Playwright** (`npm run test:e2e`, nur Chromium): `scripts/e2e.mjs` legt
+- **Playwright** (`npm run test:e2e`, nur Chromium; Ausnahme auf Abruf:
+  [HTML-Vorschau](#html-vorschau-in-firefox-und-webkit)): `scripts/e2e.mjs` legt
   die E2E-Datenbank (`E2E_DATABASE_NAME`, Standard `digitalbrain_e2e`, muss
   auf `_e2e`/`_test` enden) frisch an, migriert, legt den Admin
   (`E2E_ADMIN_EMAIL`) an, baut bei Bedarf nach `.next-e2e`, startet einen
@@ -77,7 +78,9 @@
   Route-Handler zuerst die gemeinsame Herkunftsregel anwendet oder mit
   Grund ausgenommen ist ([http.md](http.md#grundregel)).
 - `tests/db/not-found.db.test.ts`: Tabelle der Wege mit Id — verborgen und
-  unbekannt müssen dieselbe Antwort geben ([rechte.md](rechte.md)).
+  unbekannt müssen dieselbe Antwort geben ([rechte.md](rechte.md)). Wege hinter
+  einem instanzweiten Schalter (Mail anhängen, Google-Termin) stehen in einem
+  eigenen Block, der ihn setzt und zurücknimmt.
 - `tests/misc/request-guards.test.ts`: Schutzhelfer der Route-Handler aus
   `lib/http` ([http.md](http.md)) — Herkunftsregeln als Tabelle,
   `readJsonLimited`, `apiError` (Fehlerklasse → Status), `rejectCrossSite`,
@@ -390,6 +393,7 @@ Leserechte und kennt keine Geheimnisse; er baut kein Image. Kein E2E.
 | `npm run test:e2e -- e2e/links.spec.ts` | nur eine Spec | wie oben |
 | `npm run test:e2e -- --rebuild e2e/hilfe.spec.ts` | neu bauen, dann eine Spec | wie oben |
 | `npm run test:e2e -- --config=playwright.doku.config.ts` | Screenshots für Doku und Hilfe ([hilfe.md](hilfe.md#screenshots-neu-erzeugen)), kein Test im engeren Sinn | wie oben |
+| `npm run test:e2e -- --config=playwright.browser.config.ts` | nur die HTML-Vorschau in Firefox und WebKit ([unten](#html-vorschau-in-firefox-und-webkit)) | wie oben, dazu die beiden Browser |
 
 **Vorsicht bei einzelnen Specs mit `@pflicht`** (z. B. `e2e/mfa.spec.ts`): Ihr
 Playwright-Projekt `instanzweit` hängt von `chromium` ab, und Abhängigkeiten laufen
@@ -446,3 +450,29 @@ nicht als Fehler. Der Teil mit Teilen-Link ist `@pflicht`; einzeln:
 ```powershell
 npm run test:e2e -- e2e/html-vorschau.spec.ts --no-deps
 ```
+
+### HTML-Vorschau in Firefox und WebKit
+
+Die Abschottung hängt am Browser, deshalb läuft diese eine Spec auf Abruf auch
+dort. Eigene Konfiguration `playwright.browser.config.ts`, nicht im Gesamtlauf und
+nicht in der CI. Wiederholen nach einem Playwright-Update oder wenn sich an
+Sandbox, CSP oder Cookies etwas ändert (rund 2,5 Minuten, dazu der Build):
+
+```powershell
+$env:PLAYWRIGHT_SKIP_BROWSER_GC = "1"   # Browser anderer Projekte nicht löschen
+npx playwright install firefox webkit   # einmal je Playwright-Version
+npm run test:e2e -- --config=playwright.browser.config.ts
+npm run test:e2e -- --config=playwright.browser.config.ts --project=webkit
+```
+
+Ergebnis und Versionen gehören in
+[sicherheit.md](sicherheit.md#html-vorschau). Playwright-WebKit ist kein echtes
+Safari und kein iOS. Zwei Stellen der Spec unterscheiden nach Browser:
+
+- **Firefox:** Verweigert die App das Einbetten, zeigt Firefox eine eigene
+  Fehlerseite. Zugriffe von Playwright auf diesen Rahmen hängen, deshalb prüft die
+  Spec dort nur die Antwort (401 bzw. Anmeldung, `X-Frame-Options: DENY`), nicht
+  den Inhalt des Rahmens.
+- **WebKit:** schickt das Sitzungs-Cookie mit, wenn der Rahmen auf eine App-Adresse
+  gelenkt wird. Geprüft wird deshalb die Antwort des Servers, der es verwirft, nicht
+  die Kopfzeile der Anfrage.

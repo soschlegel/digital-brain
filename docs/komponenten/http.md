@@ -39,6 +39,12 @@ Proxy spricht intern http). Deshalb muss der Proxy den Host erhalten
 ändernder Handler ohne diese Prüfung als erste Anweisung lässt den Test
 scheitern. Ausnahmen stehen dort einzeln mit Grund.
 
+**Rahmen fremder Herkunft:** Lenkt fremdes HTML einen Rahmen auf die App
+(`Sec-Fetch-Site: cross-site`, Ziel `iframe`, `frame`, `embed` oder `object`),
+verwirft `server.ts` die Cookies der Anfrage (`dropCookiesInForeignFrame`), für alle
+Wege einschließlich `GET`. Das zieht `SameSite=Lax` für WebKit nach
+([sicherheit.md](sicherheit.md#html-vorschau)).
+
 ## Eingänge und ihre Prüfung
 
 Ändernde Wege:

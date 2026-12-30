@@ -160,20 +160,28 @@ async function attackInFrame(page: Page, url: string): Promise<Result> {
   expect(popups).toEqual([]);
   expect(page.url()).toBe(here);
 
-  // Dieselbe Herkunft: App-Seiten lassen sich nicht einbetten, die Sitzung geht nicht mit.
+  // Dieselbe Herkunft: App-Seiten lassen sich nicht einbetten, die Sitzung wirkt nicht.
+  const browserName = page.context().browser()!.browserType().name();
   for (const id of ["gleiche-seite", "gleiche-api"]) {
     await page.goto(url);
     frame = await startPreview(page);
     await resultOf(frame);
     const answer = page.waitForResponse((r) => r.url().includes("csp-probe"));
+    const last = page.waitForResponse((r) => r.url().includes("csp-probe") && r.status() !== 307);
     await frame.locator(`#${id}`).click();
     const res = await answer;
-    expect((await res.request().allHeaders()).cookie, id).toBeUndefined();
+    // WebKit schickt das Cookie trotz SameSite=Lax mit; dort verwirft es der Server (lib/http/origin.ts).
+    if (browserName !== "webkit") expect((await res.request().allHeaders()).cookie, id).toBeUndefined();
     if (id === "gleiche-api") expect(res.status()).toBe(401);
+    else expect(res.headers().location, id).toContain("/login?");
+    expect((await last).headers()["x-frame-options"], id).toBe("DENY");
     await page.waitForTimeout(500);
-    frame = (await (await frameEl(page).elementHandle())!.contentFrame())!;
-    await expect(frame.getByRole("navigation")).toHaveCount(0);
-    expect(await frame.locator("body").textContent()).not.toContain("Angriff");
+    // Firefox zeigt seine eigene Fehlerseite, in die Playwright nicht hineinsieht (Zugriffe hängen).
+    if (browserName !== "firefox") {
+      frame = (await (await frameEl(page).elementHandle())!.contentFrame())!;
+      await expect(frame.getByRole("navigation")).toHaveCount(0);
+      expect(await frame.locator("body").textContent()).not.toContain("Angriff");
+    }
     expect(page.url()).toBe(here);
   }
   expect(reached).toEqual([]);

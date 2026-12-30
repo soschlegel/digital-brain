@@ -7,6 +7,13 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-30.3 — HTML-Vorschau: Schutz auch für Browser auf WebKit-Basis
+
+- **Sicherheit:** Eine HTML-Datei in der Vorschau konnte in Browsern auf
+  WebKit-Basis (die Technik von Safari) Adressen der App mit deiner Anmeldung
+  aufrufen. Lesen oder anzeigen konnte sie die Antwort nicht. Solche Aufrufe
+  gelten jetzt in jedem aktuellen Browser als nicht angemeldet.
+
 ## 2026-12-30.2 — Einheitliche Meldung „Nicht gefunden“, sicherere Texterkennung ([#188](https://github.com/soschlegel/digital-brain/pull/188))
 
 - **Kein Rückschluss auf Fremdes:** Fehlt ein Inhalt oder darfst du ihn nicht sehen,

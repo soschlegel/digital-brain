@@ -18,6 +18,7 @@ import next from "next";
 import { stampRemoteAddress } from "./lib/client-ip";
 import { guardClientAbort } from "./lib/http-abort";
 import { restoreContentLength } from "./lib/http/content-length";
+import { dropCookiesInForeignFrame } from "./lib/http/origin";
 import { GIT_PATH_PREFIX, handleGitHttp } from "./lib/git/http";
 import { trackNextEnv } from "./lib/next-env";
 import { closeRealtime, handleRealtimeUpgrade, REALTIME_PATH } from "./lib/realtime/upgrade";
@@ -46,6 +47,8 @@ async function main() {
     const path = pathOf(req.url);
     // Verbindungsadresse für Begrenzungen in Route-Handlern (lib/client-ip.ts).
     stampRemoteAddress(req);
+    // Rahmen, den fremdes HTML hierher lenkt, laufen ohne Anmeldung (lib/http/origin.ts).
+    dropCookiesInForeignFrame(req.headers);
     // Verbindungsabbruch des Clients darf den Prozess nie als uncaughtException treffen.
     guardClientAbort(req, res);
     // Next.js 16 verwirft Content-Length aus Route-Handlern (lib/http/content-length.ts).
