@@ -299,7 +299,7 @@ einer Texterkennung), in Produktion daneben `postgres/`. Statische Dateien
     optionales Vorschaubild `previewPng`) + **DiagramVersion**
   - **Repo** (`kind`: `HOSTED` | `MIRROR`, `slug`, `remoteUrl`, verschlüsseltes
     Zugriffstoken, `defaultBranch`, `lastPushedAt`, `lastSyncedAt`,
-    `lastSyncError`, `syncIntervalMinutes`, `indexedCommit`)
+    `lastSyncError`, `syncIntervalMinutes`, `indexedCommit`, `indexRebuildAt`)
   - **Bookmark** — in der Oberfläche „Links“ (`url` normalisiert, nur
     http/https; `title`, `description` als schlichter Text, `version` nur
     für `baseVersion`, Autor, Zeitstempel; **keine** Versionstabelle —

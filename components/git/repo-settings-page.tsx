@@ -276,7 +276,7 @@ export async function RepoSettingsPage({ ctx, slug, saved, moved }: { ctx: Conte
         <section className="card flex flex-col gap-2" data-testid="repo-index">
           <h3 className="font-semibold">Suchindex</h3>
           <IndexPanel status={status} sourceType="REPO" sourceId={repo.id} canEdit={repo.canEdit} />
-          <p className="muted text-sm">„Index neu aufbauen“ liest den Standard-Branch vollständig neu ein (sonst nur geänderte Dateien).</p>
+          <p className="muted text-sm">„Neu indexieren“ liest nur geänderte Dateien ein. „Index neu aufbauen“ liest alle Dateien des Standard-Branches neu ein, auch unveränderte. Bei großen Repos dauert das; die Suche funktioniert währenddessen weiter.</p>
           <ActionForm action={rebuildRepoIndexAction.bind(null, repo.id)} submitLabel="Index neu aufbauen" submitClassName="btn">
             {null}
           </ActionForm>

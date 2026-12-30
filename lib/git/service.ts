@@ -465,10 +465,15 @@ export async function syncMirrorNow(actor: Actor, repoId: string): Promise<void>
   await audit({ actor, action: "repo.sync", ...auditBase(repo) });
 }
 
-/** Suchindex des Repos vollständig neu aufbauen (EDITOR). */
+/**
+ * Suchindex des Repos vollständig neu aufbauen (EDITOR): Der nächste Lauf
+ * erneuert alle Abschnitte, auch die unveränderter Dateien. Die Zeit kommt von
+ * der Datenbank, weil lib/git/index-source.ts sie mit `Chunk.createdAt`
+ * vergleicht (gleiche Uhr, gleiche Zeitzone).
+ */
 export async function rebuildRepoIndex(actor: Actor, repoId: string): Promise<void> {
   const { repo } = await requireRepo(actor, repoId, "EDITOR");
-  await prisma.repo.update({ where: { id: repo.id }, data: { indexedCommit: null } });
+  await prisma.$executeRaw`UPDATE "Repo" SET "indexedCommit" = NULL, "indexRebuildAt" = CURRENT_TIMESTAMP WHERE "id" = ${repo.id}`;
   await requestIndex("REPO", repo.id);
   await audit({ actor, action: "index.request", ...auditBase(repo), details: { full: true } });
 }

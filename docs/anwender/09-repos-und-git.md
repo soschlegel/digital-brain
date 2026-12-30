@@ -106,7 +106,7 @@ Ein Repo hat die Ansichten **Dateien**, **Verlauf** und, wenn du bearbeiten darf
 - **Dateien:** Der Dateibaum. Dateien siehst du mit Hervorhebung des Codes. Eine README erscheint unter dem Baum. Bilder und Diagramme in der README werden angezeigt.
 - **Verlauf:** Alle Commits, also gespeicherte Änderungen, mit Autor und Zeit. Ein Klick auf einen Commit zeigt, was sich geändert hat.
 - **Stand:** Über das Auswahlfeld wechselst du zwischen Branches und Tags, also Zweigen und markierten Ständen.
-- **Einstellungen:** Name, Beschreibung, Standard-Branch, bei Spiegeln Quelle, Token und Intervall, dazu die **Zugriffstokens**. Dort kannst du das Repo auch verschieben. Innerhalb des Projekts (anderes Topic oder direkt ans Projekt) bleibt die Clone-Adresse gleich. In ein anderes Projekt ändert sie sich, weil der Kurzname des Projekts darin steht: Die Rückfrage nennt die neue Adresse, und wer geklont hat, passt sie in seiner Kopie an. Der Kurzname des Repos muss im Zielprojekt frei sein. Auch Spiegel lassen sich verschieben; Quelle, Token und Intervall ziehen mit. Außerdem stehen dort der Stand des **Suchindex** mit **Neu indexieren** und **Index neu aufbauen** (liest den Standard-Branch ganz neu ein) sowie **Repo löschen**. Wartet der Suchindex noch oder ist er fehlgeschlagen, zeigt die Ansicht **Dateien** zusätzlich einen kleinen Hinweis.
+- **Einstellungen:** Name, Beschreibung, Standard-Branch, bei Spiegeln Quelle, Token und Intervall, dazu die **Zugriffstokens**. Dort kannst du das Repo auch verschieben. Innerhalb des Projekts (anderes Topic oder direkt ans Projekt) bleibt die Clone-Adresse gleich. In ein anderes Projekt ändert sie sich, weil der Kurzname des Projekts darin steht: Die Rückfrage nennt die neue Adresse, und wer geklont hat, passt sie in seiner Kopie an. Der Kurzname des Repos muss im Zielprojekt frei sein. Auch Spiegel lassen sich verschieben; Quelle, Token und Intervall ziehen mit. Außerdem stehen dort der Stand des **Suchindex** mit **Neu indexieren** und **Index neu aufbauen** (siehe [Suche im Code](#suche-im-code)) sowie **Repo löschen**. Wartet der Suchindex noch oder ist er fehlgeschlagen, zeigt die Ansicht **Dateien** zusätzlich einen kleinen Hinweis.
 
 > **Vorsicht:** **Repo löschen** entfernt das Repo mit allen Commits und lässt sich nicht rückgängig machen.
 
@@ -184,6 +184,11 @@ Drei Wege führen zurück:
 Der Code im Standard-Branch eines Repos ist durchsuchbar. Du findest Treffer über die Seite **Suche** mit der Art **Repos**. Ein Treffer führt dich zur Datei und zur Zeile. Siehe [Suchen](07-suchen.md).
 
 Andere Branches als den Standard-Branch durchsucht die App nicht. Ansehen kannst du sie trotzdem über das Auswahlfeld.
+
+Nach jeder Änderung am Repo bringt die App die Suche von selbst auf den neuen Stand. Sie liest dabei nur die geänderten Dateien ein. Von Hand geht es in den **Einstellungen** des Repos bei **Suchindex**, wenn du bearbeiten darfst:
+
+- **Neu indexieren** macht dasselbe noch einmal: Es liest nur ein, was sich geändert hat.
+- **Index neu aufbauen** liest alle Dateien des Standard-Branches ganz neu ein, auch unveränderte. Nimm das, wenn die Suche Dateien nicht findet oder falschen Text zeigt. Bei einem großen Repo dauert es so lange wie beim ersten Mal. Bis eine Datei neu eingelesen ist, findet die Suche sie mit dem alten Stand. Drückst du währenddessen noch einmal, fängt die App von vorn an.
 
 ## Ein vorhandenes Projekt hochladen
 
