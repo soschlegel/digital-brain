@@ -254,8 +254,8 @@ export async function runOcrJob(payload: OcrPayload, opts: OcrRunOptions = {}): 
   // Bekannte Seitenzahl: nicht über das Ende hinaus raten.
   const wanted = pagesToRead(isPdf || multiTiff, pages, known === null ? max : Math.min(max, known));
   const total = !isPdf && !multiTiff ? 1 : hasList ? Math.max(wanted.length, payload.pagesTotal ?? pages!.length) : known;
-  const root = dataPath("texterkennung");
-  const work = path.join(root, `${f.id}-${randomUUID()}`);
+  // Reste nach einem Absturz räumt lib/maintenance/work-dirs.ts weg (kennt diesen Namen).
+  const work = path.join(dataPath("texterkennung"), `${f.id}-${randomUUID()}`);
   await mkdir(work, { recursive: true });
   const found: OcrPage[] = [];
   let done = 0;

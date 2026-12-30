@@ -81,7 +81,8 @@ begrenzt (`-fs`), Sprache nur aus fester Liste. Minimale Umgebung (keine
 Zeitlimit (lokal: Dauer × `TRANSCRIPTION_TIMEOUT_FACTOR`, mindestens
 `TRANSCRIPTION_MIN_TIMEOUT_SECONDS`), Abbruch per SIGKILL. Arbeitsordner
 `DATA_DIR/transkription/<id>-<zufall>`, im `finally` gelöscht; Reste
-älter als 24 h räumt der nächste Lauf weg. Programmpfade: `FFMPEG_BIN`,
+nach hartem Ende entfernt der [Worker](server-worker-ereignisse.md#worker-worker)
+beim Start und im Aufräumlauf. Programmpfade: `FFMPEG_BIN`,
 `FFPROBE_BIN`, `WHISPER_CPP_BIN`; fehlt ein Programm, ist der Server-Weg
 „nicht verfügbar“ (Meldung in Administration und auf der Datei-Seite).
 Ob ffmpeg und whisper-cli da sind, zeigt ein Probestart (`availability.ts`,

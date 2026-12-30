@@ -93,7 +93,9 @@ in der des neuen (falls dort eine eingerichtet ist).
 
 Lange Läufe: Der Handler frischt `lockedAt` alle 5 Minuten auf, damit die
 Wiederaufnahme hängengebliebener Jobs (30 Minuten) keinen zweiten Lauf
-startet. `maxAttempts` 1 — ein fehlgeschlagener Lauf wird nicht von selbst
+startet. Endet der Worker hart, löscht sein nächster Start bzw. der
+Aufräumlauf den Arbeitsordner, sobald der Auftrag nicht mehr als laufend gilt.
+`maxAttempts` 1 — ein fehlgeschlagener Lauf wird nicht von selbst
 wiederholt.
 
 **Token im Lauf:** Kopfzeile `Authorization: Bearer …` an die API;

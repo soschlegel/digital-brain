@@ -6,8 +6,7 @@
  * Intervall ist nur noch Rückfall für verpasste Ereignisse und Jobs, deren
  * `runAt` ohne NOTIFY vorgezogen wurde.
  */
-import { hostname } from "node:os";
-
+import { workerId as ownWorkerId } from "@/lib/jobs/orphans";
 import { claimJobs, completeJob, deferJob, failJob, JobDeferredError, nextRunAt, recoverStaleJobs } from "@/lib/jobs/queue";
 import type { JobRecord } from "@/lib/jobs/types";
 import { subscribeEvents, type EventSubscription } from "@/lib/realtime/events";
@@ -44,7 +43,7 @@ export function startWorker(opts: WorkerOptions): Worker {
   const pollMs = opts.pollMs ?? DEFAULT_POLL_MS;
   const staleMs = opts.staleMs ?? 30 * 60_000;
   const log = opts.log ?? ((m: string) => console.log(`[worker] ${m}`));
-  const workerId = `${hostname()}:${process.pid}`;
+  const workerId = ownWorkerId();
   const types = Object.keys(opts.handlers);
   const controller = new AbortController();
   const running = new Set<Promise<void>>();

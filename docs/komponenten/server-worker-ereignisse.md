@@ -85,6 +85,30 @@ Pause. `WORKER_CONCURRENCY` parallel; verwaiste Jobs nach 30 min
 wieder eingereiht. SIGTERM: keine neuen Jobs, laufende beenden
 (`ctx.signal`), dann Exit.
 
+**Nach hartem Ende** (Stromausfall, Speichermangel, `docker kill`; Issue #189)
+bleiben Jobs `RUNNING` und Arbeitsdateien liegen. Die Oberfläche zeigt einen
+solchen Auftrag wie einen laufenden („Texterkennung läuft …“). Der Worker räumt
+beim Start auf, bevor er selbst Jobs holt:
+1. `requeueOwnOrphans` (`lib/jobs/orphans.ts`): Jobs, deren `lockedBy` den
+   eigenen Rechnernamen und einen nicht mehr laufenden Prozess nennt (oder die
+   eigene Prozessnummer, die der Vorgänger im Container meist auch hatte), sind
+   nach der üblichen Pause (10 s, 20 s …) wieder dran; der Versuch zählt.
+2. `cleanupWorkDirsAtStart` (`lib/maintenance/work-dirs.ts`): Arbeitsordner ohne
+   laufenden Auftrag löschen ([betrieb.md](betrieb.md#aufräumen-verwaister-daten-libmaintenancecleanupts)).
+
+Bei den **30 Minuten** bleibt es für:
+- Jobs eines anderen Rechners, auch eines neu erstellten Containers (anderer
+  Name): Ob er noch arbeitet, ist nicht festzustellen. Kürzer geht die Frist
+  nicht für alle, weil nur lange Läufe `lockedAt` auffrischen; ein großer
+  Index-Lauf liefe sonst doppelt.
+- Jobs ohne verbleibenden Versuch. Ein Auftrag, der den Worker selbst abstürzen
+  lässt, risse ihn sonst nach jedem Neustart gleich wieder mit. Das gilt immer für
+  `github.backup` (ein Versuch).
+
+Voraussetzung: Zwei Worker in getrennten Containern tragen nicht denselben
+Rechnernamen (kein festes `hostname:`, kein `network_mode: host` mit mehreren
+Workern); im Stack ist das so.
+
 **Bahnen:** `worker/index.ts` startet zwei Schleifen. Die allgemeine Bahn
 (`handlers`, `WORKER_CONCURRENCY`) holt alle Typen außer den langen
 Läufen; eine eigene Bahn (`transcriptionLaneHandlers`,
@@ -324,6 +348,8 @@ Browser-Kontexte: Liste, Übersicht, Detailseite, Editor-Hinweis),
 (SKIP LOCKED, Backoff, Dedupe, Wiederherstellung, NOTIFY/LISTEN, `ready`
 erfüllt bzw. bei `close()` vor LISTEN abgelehnt, Worker, geplanter Job läuft
 pünktlich ohne NOTIFY, Pause `idleSleepMs`),
+`tests/db/worker-crash.db.test.ts` (hartes Ende: eigene Aufträge sofort, fremde,
+lebende und letzte Versuche nicht; Arbeitsordner),
 `tests/db/periodic.db.test.ts` (wiederkehrende Jobs: genau ein offener Job,
 Neuplanung nach Scheitern, Intervall, alte Jobs löschen),
 `tests/db/maintenance.db.test.ts` (Aufräumen inkl. Wettläufe; der
