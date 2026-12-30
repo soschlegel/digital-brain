@@ -10,6 +10,8 @@
  *
  * Ohne next/*, damit auch der Server-Teil (lib/realtime/hub.ts) sie nutzt.
  */
+import type { IncomingHttpHeaders } from "node:http";
+
 import { AccessDeniedError, UnsupportedMediaTypeError } from "@/lib/errors";
 
 export type OriginContext = {
@@ -112,4 +114,17 @@ export function assertPublicFormOrigin(req: Request): void {
 export function rejectCrossSite(req: Request): void {
   const site = req.headers.get("sec-fetch-site");
   if (site && site !== "same-origin" && site !== "none") throw new AccessDeniedError("Export nur aus der App heraus.");
+}
+
+const FRAME_DESTS = new Set(["iframe", "frame", "embed", "object"]);
+
+/**
+ * Zieht `SameSite=Lax` für Rahmen nach (server.ts, vor allen Wegen): WebKit
+ * schickt die Cookies auch dann mit, wenn abgeschottetes HTML (Herkunft `null`,
+ * HTML-Vorschau) seinen Rahmen auf eine App-Adresse lenkt. Ohne sie antwortet
+ * die App dort wie in Chromium und Firefox: nicht angemeldet. Die App selbst
+ * bettet nur Eigenes ein (`same-origin`), ihr geht nichts verloren.
+ */
+export function dropCookiesInForeignFrame(headers: IncomingHttpHeaders): void {
+  if (headers["sec-fetch-site"] === "cross-site" && FRAME_DESTS.has(String(headers["sec-fetch-dest"]))) delete headers.cookie;
 }

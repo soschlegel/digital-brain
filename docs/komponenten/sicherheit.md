@@ -137,9 +137,14 @@ Abschottung ganz auf.
 
 **Rahmen auf eine Adresse der App lenken** erlaubt `frame-src 'self'`. Es bringt
 nichts: Seiten der App lassen sich nicht einbetten (`frame-ancestors 'none'`),
-und weil die Navigation von einer fremden Herkunft (`null`) ausgeht, schickt der
-Browser das Sitzungs-Cookie (`SameSite=Lax`) nicht mit; `/api/…` antwortet 401.
-Lesen könnte das HTML die Antwort ohnehin nicht, es ist dann schon ersetzt.
+und weil die Navigation von einer fremden Herkunft (`null`) ausgeht, gilt sie als
+nicht angemeldet; `/api/…` antwortet 401. Chromium und Firefox lassen dafür das
+Sitzungs-Cookie (`SameSite=Lax`) weg. WebKit schickt es mit, deshalb verwirft der
+Server die Cookies solcher Anfragen selbst: `Sec-Fetch-Site: cross-site` und ein
+Rahmen als Ziel (`dropCookiesInForeignFrame` in `lib/http/origin.ts`, aufgerufen in
+`server.ts` vor allen Wegen). Lesen könnte das HTML die Antwort ohnehin nicht, es
+ist dann schon ersetzt; ohne die Regel könnte es aber `GET`-Adressen im Namen der
+angemeldeten Person auslösen.
 
 **Teilen-Links: kein Token im Rahmen.** Das HTML kann seine eigene Adresse lesen
 (`location.href`). Stünde dort `/s/<token>/…`, hätte es den ganzen Link, bei
@@ -165,7 +170,31 @@ Ids von Freigabe und Datei, die allein nichts öffnen.
   „Läuft abgeschottet“ auch im Vollbild stehen bleibt.
 - Endlosschleifen: Chromium rechnet solche Rahmen am Desktop in einem eigenen
   Prozess, in anderen Browsern kann der Tab stehen bleiben.
-- Geprüft wird nur mit Chromium.
+- Browser auf WebKit-Basis ohne `Sec-Fetch-…` (ältere Fassungen; ebenso Zugriff
+  über `http` ohne `localhost`): Lenkt das HTML seinen Rahmen auf eine App-Adresse,
+  kann das Cookie mitgehen. Angezeigt oder gelesen wird die Antwort trotzdem nicht.
+- Echtes Safari (macOS, iOS) ist nicht geprüft, siehe unten.
+
+**Geprüfte Browser** (30.12.2026, `e2e/html-vorschau.spec.ts`; Firefox und WebKit
+nur auf Abruf, [tests.md](tests.md#html-vorschau-in-firefox-und-webkit)):
+
+| Angriffspunkt | Chromium 159.0.8154.6 | Firefox 159.0 | WebKit 27.2 |
+|---|---|---|---|
+| Cookie, `localStorage`, `sessionStorage`, IndexedDB, Elternseite lesen | scheitert | scheitert | scheitert |
+| `fetch` an die App und an eine fremde Adresse | scheitert | scheitert | scheitert |
+| Bild von fremder Adresse und aus der App | scheitert | scheitert | scheitert |
+| Skript, Kindrahmen, Beacon, WebSocket, Formular nach außen | scheitert | scheitert | scheitert |
+| `window.top` umlenken, neues Fenster | scheitert | scheitert | scheitert |
+| eigenen Rahmen auf eine fremde Adresse lenken | scheitert | scheitert | scheitert |
+| eigenen Rahmen auf eine App-Adresse lenken | ohne Anmeldung, nicht angezeigt | ebenso | ebenso, **erst durch die Regel im Server** |
+| direkt geöffnet: Speicher, `fetch`, Bild, neues Fenster | scheitert | scheitert | scheitert |
+| Teilen-Link: alles oben, Token im HTML erfahren | scheitert | scheitert | scheitert |
+| harmlose Datei mit CSS, Skript, SVG-Animation, Vollbild | läuft | läuft | läuft |
+
+**Playwright-WebKit ist kein echtes Safari und kein iOS**: derselbe Browserkern in
+einem eigenen Bau, hier unter Windows, mit anderer Netzschicht. Das Ergebnis ist
+ein Hinweis, kein Nachweis für iPhone und Mac. Ob auch Safari das Cookie
+mitschickt, ist offen; die Regel im Server schadet in keinem Fall.
 
 ## Schalter
 - `CSP_MODE` = `enforce` (Standard) | `report-only` | `off` — Not-Schalter
