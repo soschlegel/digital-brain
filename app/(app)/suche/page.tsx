@@ -268,12 +268,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             projects={choices}
             value={sp.topic ? sp.topic : sp.projekt ? `p:${sp.projekt}` : ""}
             fallback={
-              <div className="flex flex-wrap items-end gap-3">
-                <div>
+              // So hoch wie die Ortswahl, zwei gleich breite Spalten statt Breite nach Inhalt: Mit einem langen Projektnamen brachen
+              // die Felder um, und beim Wechsel zur Ortswahl sprangen die Treffer unter dem Zeiger weg (Issue #196).
+              <div className="grid grid-cols-2 items-end gap-3">
+                <div className="min-w-0">
                   <label htmlFor="search-project" className="label">
                     Projekt
                   </label>
-                  <select id="search-project" name="projekt" className="input" defaultValue={sp.projekt ?? ""}>
+                  <select id="search-project" name="projekt" className="input min-h-11 sm:min-h-10" defaultValue={sp.projekt ?? ""}>
                     <option value="">Alle Projekte</option>
                     {projects.map((v) => (
                       <option key={v.project.id} value={v.project.id}>
@@ -283,11 +285,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                     ))}
                   </select>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label htmlFor="search-topic" className="label">
                     Topic
                   </label>
-                  <select id="search-topic" name="topic" className="input" defaultValue={sp.topic ?? ""}>
+                  <select id="search-topic" name="topic" className="input min-h-11 sm:min-h-10" defaultValue={sp.topic ?? ""}>
                     <option value="">Alle Topics</option>
                     {projects
                       .filter((v) => v.topics.length > 0)

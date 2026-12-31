@@ -605,7 +605,9 @@ keine Ortswahl).
   (`useSyncExternalStore`) ersetzt die Komponente es und schreibt in ein
   verstecktes Feld mit gleichem Namen und Wert. Formulare und Actions der
   Aufrufer sind unverändert; die Rückfrage beim Projektwechsel liest wie
-  bisher `FormData`.
+  bisher `FormData`. Ein eigener `fallback` darf nicht nach Inhalt umbrechen,
+  sonst springt beim Ersetzen alles darunter (Suchseite, Issue #196; dort auch
+  gleich hoch über `min-h-11 sm:min-h-10`).
 - **Tests:** `tests/misc/place-picker.test.ts`, `e2e/ortswahl.spec.ts`;
   E2E-Helfer `pickPlace(scope, "Beschriftung", "Projekt", "Topic")`.
 
