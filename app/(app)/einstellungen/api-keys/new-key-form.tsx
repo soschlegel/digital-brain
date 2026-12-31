@@ -6,7 +6,8 @@ import { SubmitButton } from "@/components/action-form";
 import { claudeCodeCommand, CopyBlock } from "@/components/mcp-connect";
 import type { ActionState } from "@/lib/action";
 
-import { FileFromUrlToggle, RepoWriteToggle, ScopePicker, TopicCreateToggle, TransferSelect, type ScopeTarget } from "./scope-picker";
+import { FileFromUrlToggle, RepoWriteToggle, ScopePicker, TopicCreateToggle, TransferSelect } from "./scope-picker";
+import type { ScopeTarget } from "./scopes";
 
 /** Neuen API-Key anlegen; zeigt den Klartext genau einmal. */
 export function NewKeyForm({

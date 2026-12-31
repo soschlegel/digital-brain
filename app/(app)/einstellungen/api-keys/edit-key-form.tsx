@@ -6,7 +6,8 @@ import { startTransition, useActionState } from "react";
 import type { ActionState } from "@/lib/action";
 import type { TransferAccess } from "@/lib/access/types";
 
-import { FileFromUrlToggle, RepoWriteToggle, ScopePicker, TopicCreateToggle, TransferSelect, type LostScope, type ScopeTarget } from "./scope-picker";
+import { FileFromUrlToggle, RepoWriteToggle, ScopePicker, TopicCreateToggle, TransferSelect } from "./scope-picker";
+import type { LostScope, ScopeTarget } from "./scopes";
 
 /** Vorhandenen Key bearbeiten: dieselbe Auswahl wie beim Anlegen, vorausgewählt. */
 export function EditKeyForm({

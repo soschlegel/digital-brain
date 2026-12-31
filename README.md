@@ -428,7 +428,8 @@ kehrt man zur ursprünglich aufgerufenen Seite zurück.
 einzelne Projekte oder Topics mit Lesen oder Schreiben, mit Laufzeit und
 jederzeit widerrufbar. Zugriffe, Laufzeit, Name und Transfer-Recht lassen
 sich nachträglich ändern, ohne dass sich der Key selbst ändert; das wirkt
-beim nächsten Aufruf. Ein eigenes Recht regelt, ob ein Key den Transfer
+beim nächsten Aufruf. Widerrufene und abgelaufene Keys lassen
+sich löschen. Ein eigenes Recht regelt, ob ein Key den Transfer
 nutzen darf (aus, ablegen, lesen und ablegen), Schalter, ob er Topics
 anlegen, in Repos schreiben oder Dateien von Adressen laden darf (alle
 Standard aus). Keys dienen für MCP und als

@@ -1,6 +1,6 @@
 /**
- * API-Keys: anlegen, auflisten, bearbeiten, widerrufen und — für MCP und
- * Git-HTTP — aus einem vorgelegten Schlüssel einen Akteur machen.
+ * API-Keys: anlegen, auflisten, bearbeiten, widerrufen, löschen und — für MCP
+ * und Git-HTTP — aus einem vorgelegten Schlüssel einen Akteur machen.
  */
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { z } from "zod";
@@ -318,6 +318,76 @@ export async function revokeApiKey(actor: Actor, keyId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await tx.apiKey.update({ where: { id: keyId }, data: { revokedAt: new Date() } });
     await audit({ actor, action: "apikey.revoke", entityType: "ApiKey", entityId: keyId }, tx);
+  });
+}
+
+const DELETE_SELECT = { id: true, name: true, prefix: true, expiresAt: true, revokedAt: true } satisfies Prisma.ApiKeySelect;
+
+/** Widerrufen oder abgelaufen — das Gegenstück zu `keyUsable` als Bedingung für die Datenbank. */
+function inactiveWhere(now: Date): Prisma.ApiKeyWhereInput {
+  return { OR: [{ revokedAt: { not: null } }, { expiresAt: { lte: now } }] };
+}
+
+/**
+ * Löscht den Key nur, wenn er im Augenblick des Löschens inaktiv ist: Die
+ * Bedingung steht im DELETE selbst, sonst verschwände ein Key, den
+ * `updateApiKey` gleichzeitig mit neuer Laufzeit wieder aktiviert hat.
+ * Scopes und Upload-Tickets fallen mit; Audit-Einträge des Keys bleiben
+ * (ohne Verweis), deshalb nennt der Eintrag hier Name und Präfix.
+ */
+async function deleteIfInactive(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  key: Prisma.ApiKeyGetPayload<{ select: typeof DELETE_SELECT }>,
+  now: Date,
+): Promise<boolean> {
+  const { count } = await tx.apiKey.deleteMany({ where: { id: key.id, userId: actor.userId, ...inactiveWhere(now) } });
+  if (count === 0) return false;
+  await audit(
+    {
+      actor,
+      action: "apikey.delete",
+      entityType: "ApiKey",
+      entityId: key.id,
+      details: { name: key.name, prefix: key.prefix, expiresAt: key.expiresAt?.toISOString() ?? null, revokedAt: key.revokedAt?.toISOString() ?? null },
+    },
+    tx,
+  );
+  return true;
+}
+
+/**
+ * Löscht einen eigenen, inaktiven Key endgültig. Fremde Keys (auch für
+ * Admins) und unbekannte: NotFoundError; aktive müssen erst widerrufen werden.
+ */
+export async function deleteApiKey(actor: Actor, keyId: string): Promise<void> {
+  requireSessionActor(actor);
+  await prisma.$transaction(async (tx) => {
+    const key = await tx.apiKey.findFirst({ where: { id: keyId, userId: actor.userId }, select: DELETE_SELECT });
+    if (!key) throw new NotFoundError("Key nicht gefunden.");
+    if (!(await deleteIfInactive(tx, actor, key, new Date()))) {
+      throw new ValidationError("Ein aktiver Key lässt sich nicht löschen — bitte erst widerrufen.");
+    }
+  });
+}
+
+/**
+ * Löscht von den genannten Keys die eigenen, die (noch) inaktiv sind.
+ * Aktive, fremde und unbekannte bleiben unberührt und sind kein Fehler: Die
+ * Liste kann seit dem Laden der Seite veraltet sein. Liefert die Anzahl.
+ */
+export async function deleteInactiveApiKeys(actor: Actor, keyIds: readonly string[]): Promise<number> {
+  requireSessionActor(actor);
+  return prisma.$transaction(async (tx) => {
+    const now = new Date();
+    const keys = await tx.apiKey.findMany({
+      where: { id: { in: [...keyIds] }, userId: actor.userId, ...inactiveWhere(now) },
+      orderBy: { id: "asc" },
+      select: DELETE_SELECT,
+    });
+    let deleted = 0;
+    for (const key of keys) if (await deleteIfInactive(tx, actor, key, now)) deleted++;
+    return deleted;
   });
 }
 

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { field, runAction, type ActionState } from "@/lib/action";
-import { apiKeyScopeInput, createApiKey, revokeApiKey, transferAccessInput, updateApiKey } from "@/lib/auth/api-keys";
+import { apiKeyScopeInput, createApiKey, deleteApiKey, deleteInactiveApiKeys, revokeApiKey, transferAccessInput, updateApiKey } from "@/lib/auth/api-keys";
 import { requireActor } from "@/lib/auth/session";
 import { ValidationError } from "@/lib/errors";
 
@@ -97,6 +97,24 @@ export async function updateApiKeyAction(keyId: string, _s: ActionState, form: F
 export async function revokeApiKeyAction(keyId: string, _s: ActionState): Promise<ActionState> {
   const res = await runAction(async () => {
     await revokeApiKey(await requireActor(), keyId);
+  });
+  revalidatePath("/einstellungen/api-keys");
+  return res;
+}
+
+/** Löscht einen inaktiven Key endgültig; ob er inaktiv ist, entscheidet der Dienst. */
+export async function deleteApiKeyAction(keyId: string, _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await deleteApiKey(await requireActor(), z.string().min(1).parse(keyId));
+  });
+  revalidatePath("/einstellungen/api-keys");
+  return res;
+}
+
+/** Löscht genau die angezeigten Keys, soweit sie noch inaktiv sind — nicht mehr, als bestätigt wurde. */
+export async function deleteInactiveApiKeysAction(keyIds: string[], _s: ActionState): Promise<ActionState> {
+  const res = await runAction(async () => {
+    await deleteInactiveApiKeys(await requireActor(), z.array(z.string().min(1)).min(1).parse(keyIds));
   });
   revalidatePath("/einstellungen/api-keys");
   return res;

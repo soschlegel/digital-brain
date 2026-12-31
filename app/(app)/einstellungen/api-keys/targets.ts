@@ -1,7 +1,7 @@
 import { atLeast, listVisibleProjects, type Actor } from "@/lib/access";
 import type { ApiKeyView } from "@/lib/auth/api-keys";
 
-import type { ScopeTarget } from "./scope-picker";
+import { scopeName, type ScopeTarget } from "./scopes";
 
 /** Mögliche Ziele für Scopes: Projekte und Topics, die der Nutzer selbst lesen darf (lib/access). */
 export async function scopeTargets(actor: Actor): Promise<ScopeTarget[]> {
@@ -16,7 +16,5 @@ export async function scopeTargets(actor: Actor): Promise<ScopeTarget[]> {
 
 /** „Projekt Garten“ bzw. „Topic Garten / Beete“. */
 export function scopeLabel(s: ApiKeyView["scopes"][number]): string {
-  if (s.project) return `Projekt ${s.project.name}`;
-  if (s.topic) return `Topic ${s.topic.project.name} / ${s.topic.name}`;
-  return "?";
+  return s.project ? `Projekt ${scopeName(s)}` : `Topic ${scopeName(s)}`;
 }

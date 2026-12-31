@@ -1,6 +1,6 @@
 import { expect, request, test, type APIRequestContext } from "@playwright/test";
 
-import { createProject, createTopic, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, createTopic, loginAsAdmin, topicAccess, uid } from "./support/helpers";
 
 type RpcResult = {
   result?: {
@@ -51,7 +51,7 @@ test("MCP: Key anlegen, verbinden, Notiz per Werkzeug anlegen, in UI und Suche f
   await expect(page.getByTestId("mcp-url")).toHaveText(`${baseURL}/api/mcp`);
   await expect(page.getByTestId("mcp-claude-code")).toContainText("claude mcp add --transport http --scope user digital-brain");
   await page.getByLabel("Name").fill(keyName);
-  await page.getByLabel("Zugriff auf Topic Wissen").selectOption("WRITE");
+  await (await topicAccess(page, project, "Wissen")).selectOption("WRITE");
   await page.getByRole("button", { name: "Key anlegen" }).click();
   const key = ((await page.getByTestId("new-api-key").textContent()) ?? "").trim();
   expect(key).toMatch(/^dbk_/);
@@ -131,7 +131,7 @@ test("Transfer-Recht am Key: ohne Projekt anlegen, Liste zeigt es, über MCP les
   await page.getByRole("button", { name: "Key anlegen" }).click();
   const key = ((await page.getByTestId("new-api-key").textContent()) ?? "").trim();
   expect(key).toMatch(/^dbk_/);
-  await expect(page.getByTestId(`api-key-${keyName}`).getByTestId("api-key-transfer")).toHaveText("Transfer: lesen und ablegen");
+  await expect(page.getByTestId(`api-key-${keyName}`).getByTestId("api-key-transfer")).toHaveText("Transfer lesen und ablegen");
 
   // Etwas in den Transfer legen (Web-Sitzung)
   const secret = `Merkzettel ${uid()}`;

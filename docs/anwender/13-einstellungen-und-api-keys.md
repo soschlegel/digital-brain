@@ -94,23 +94,20 @@ Ein Key kann nie mehr, als du selbst darfst. Du bestimmst bei jedem Key, auf wel
 
 ### Deine Keys
 
-Der Abschnitt **Deine Keys** listet alle Keys, die du angelegt hast. Zu jedem Key steht:
+Der Abschnitt **Deine Keys** listet alle Keys, die du angelegt hast: oben die aktiven, darunter eingeklappt die **inaktiven**. Zu jedem Key steht:
 
 - der Name und der Anfang des Keys (`dbk_…`). Den ganzen Key zeigt die Seite nie wieder an,
 - wann er angelegt wurde, wann er abläuft und wann er zuletzt benutzt wurde,
-- worauf er zugreifen darf, zum Beispiel „Projekt Garten: Lesen“ oder „Topic Garten / Beete: Schreiben“,
-- sein Transfer-Recht: **aus**, **ablegen** oder **lesen und ablegen**,
-- **Darf Topics anlegen**, wenn du ihm das erlaubt hast,
-- **Darf in Repos schreiben (Commits)**, wenn du ihm das erlaubt hast,
-- **Darf Dateien von Adressen laden**, wenn du ihm das erlaubt hast.
+- worauf er zugreifen darf, nach Recht gebündelt, zum Beispiel „Schreiben: Haus, Garten / Beete“ und „Lesen: Rezepte“. „Garten / Beete“ heißt: nur das Topic Beete im Projekt Garten,
+- unter **Zusätzlich**, was du ihm darüber hinaus erlaubt hast: Transfer (**ablegen** oder **lesen und ablegen**), **Topics anlegen**, **Commits in Repos**, **Dateien von Adressen laden**. Steht dort etwas nicht, darf der Key es auch nicht.
 
-Ein Key, der abgelaufen oder widerrufen ist, ist so markiert und funktioniert nicht mehr.
+Ein Key, der abgelaufen oder widerrufen ist, funktioniert nicht mehr. Er steht unter **Inaktive Keys** mit dem Vermerk **abgelaufen** oder **widerrufen**. Dort kannst du ihn [löschen](#inaktive-keys-loeschen).
 
 Weißt du nicht mehr, welchen Key ein KI-Assistent benutzt, frag ihn einfach („Mit welchem Key arbeitest du?“). Er nennt den Namen, den der Key gerade hat, und dahinter den Anfang `dbk_…`. Über den Anfang findest du den Eintrag in der Liste, auch wenn zwei Keys gleich heißen (siehe [KI-Assistenten verbinden](12-ki-assistenten-verbinden.md#was-die-ki-darf)).
 
 ![Die Seite „API-Keys“ mit einem Key unter „Deine Keys“ und dem Formular „Neuer Key“](../../public/hilfe-bilder/api-keys.png)
 
-Steht bei einem Zugriff **kein Zugriff mehr**, hast du selbst keinen Zugriff mehr auf dieses Projekt oder Topic, etwa weil dich jemand als Mitglied entfernt hat. Dann kann auch der Key dort nichts mehr. Beim nächsten Bearbeiten fällt der Eintrag weg.
+Steht bei einem Key die Zeile **Kein Zugriff mehr**, hast du selbst keinen Zugriff mehr auf die Projekte oder Topics darin, etwa weil dich jemand als Mitglied entfernt hat. Dann kann auch der Key dort nichts mehr. Beim nächsten Bearbeiten fallen die Einträge weg.
 
 ### Neuen Key anlegen
 
@@ -122,7 +119,7 @@ Mit **Bearbeiten** neben einem Key änderst du nachträglich:
 
 - den **Namen**,
 - die **Laufzeit**: Voreingestellt ist **Unverändert**. Du kannst sie ab heute neu setzen (30 Tage, 90 Tage, 1 Jahr) oder auf **Unbegrenzt** stellen,
-- den **Zugriff** je Projekt und Topic: **Lesen**, **Schreiben** oder **—** (kein Zugriff). Die Auswahl ist dieselbe wie beim Anlegen und zeigt den aktuellen Stand,
+- den **Zugriff** je Projekt und Topic: **Lesen**, **Schreiben** oder **—** (kein Zugriff). Die Auswahl mit Suchfeld ist dieselbe wie beim Anlegen und zeigt den aktuellen Stand. Rechte, die die Suche gerade ausblendet, bleiben beim Speichern erhalten,
 - den Haken **Darf Topics anlegen**. Was er bewirkt, steht unter [Topics anlegen lassen](12-ki-assistenten-verbinden.md#topics-anlegen-lassen),
 - den Haken **Darf in Repos schreiben (Commits)**. Was er bewirkt, steht unter [In Repos schreiben lassen](12-ki-assistenten-verbinden.md#in-repos-schreiben-lassen),
 - den Haken **Darf Dateien von Adressen laden**. Was er bewirkt, steht unter [Dateien übergeben](12-ki-assistenten-verbinden.md#dateien-uebergeben),
@@ -135,13 +132,22 @@ Gut zu wissen:
 - **Der Key selbst bleibt gleich.** Programme, die ihn benutzen, musst du nicht ändern. Den Key im Klartext siehst du dabei nicht noch einmal.
 - **Die Änderungen gelten sofort**, beim nächsten Aufruf des Programms. Nimmst du einem Key das Schreiben weg, kann ein KI-Assistent ab dann nur noch lesen. Manche Assistenten merken sich die Liste ihrer Werkzeuge; versucht er trotzdem zu schreiben, wird das abgelehnt.
 - Ein **abgelaufener** Key wird mit einer neuen Laufzeit wieder gültig. Ein **widerrufener** Key lässt sich nicht mehr bearbeiten — leg dann einen neuen an.
-- Zugriffe mit dem Vermerk **kein Zugriff mehr** stehen durchgestrichen im Formular und werden beim Speichern entfernt.
+- Zugriffe unter **Kein Zugriff mehr** stehen durchgestrichen im Formular und werden beim Speichern entfernt.
 
 ### Widerrufen
 
 Mit **Widerrufen** sperrst du einen Key sofort. Alle Programme, die ihn benutzen, verlieren den Zugriff beim nächsten Versuch. Das ist das Mittel der Wahl, wenn ein Key verloren gegangen ist oder du ihn nicht mehr brauchst.
 
 Willst du einem Key nur weniger erlauben, musst du ihn nicht widerrufen: **Bearbeiten** genügt.
+
+### Inaktive Keys löschen
+
+Widerrufene und abgelaufene Keys sammeln sich unter **Inaktive Keys**. Klapp den Abschnitt auf und drück bei einem Key auf **Löschen**, oder räum mit **Alle inaktiven löschen** auf einmal auf. Die App fragt vorher nach.
+
+- Löschen ist **endgültig**. Der Key verschwindet aus der Liste und lässt sich nicht zurückholen.
+- Einen **abgelaufenen** Key kannst du stattdessen über **Bearbeiten** mit einer neuen Laufzeit wieder aktivieren.
+- Einen **aktiven** Key kannst du nicht löschen. Widerruf ihn zuerst.
+- Was ein Programm mit dem Key angelegt oder geändert hat, bleibt erhalten.
 
 > **Tipp:** Leg für jedes Gerät oder Programm einen eigenen Key an, mit möglichst wenig Rechten. Geht eins verloren, sperrst du nur diesen.
 

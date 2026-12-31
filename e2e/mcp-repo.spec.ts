@@ -74,7 +74,7 @@ test("MCP: Key mit Repo-Schalter committet Dateien, Ergebnis im Repo-Browser", a
   const key = ((await page.getByTestId("new-api-key").textContent()) ?? "").trim();
   expect(key).toMatch(/^dbk_/);
   await page.reload();
-  await expect(page.getByTestId(`api-key-${keyName}`).getByTestId("api-key-repo-write")).toHaveText("Darf in Repos schreiben (Commits)");
+  await expect(page.getByTestId(`api-key-${keyName}`).getByTestId("api-key-repo-write")).toHaveText("Commits in Repos");
 
   const api = await request.newContext({ baseURL });
   try {

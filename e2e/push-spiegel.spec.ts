@@ -101,6 +101,9 @@ async function expectStatus(page: Page, repoUrl: string, status: string) {
   }).toPass({ timeout: 45_000 });
 }
 
+/** Holen und Erzwingen warten in der Aktion auf mehrere git-Läufe; neben einer zweiten Git-Spec reichen 10 s nicht immer. */
+const GIT_ACTION = { timeout: 45_000 };
+
 test.afterAll(() => rmSync(work, { recursive: true, force: true }));
 
 test("Push-Ziel: einrichten, übertragen, Abweichung, Stand holen, erzwingen", async ({ page }) => {
@@ -160,7 +163,7 @@ test("Push-Ziel: einrichten, übertragen, Abweichung, Stand holen, erzwingen", a
 
   // Weg 1: Stand vom Ziel holen → Branch ziel/main, zusammenführen, zurückpushen
   await page.getByRole("button", { name: "Stand vom Ziel holen" }).click();
-  await expect(page.getByTestId("push-target-buttons").getByRole("status")).toContainText("ziel/main");
+  await expect(page.getByTestId("push-target-buttons").getByRole("status")).toContainText("ziel/main", GIT_ACTION);
   await gitOk(["fetch", "-q", "origin"], wd);
   await gitOk(["merge", "-q", "--no-edit", "origin/ziel/main"], wd);
   await gitOk(["push", "-q", "origin", "main"], wd);
@@ -175,7 +178,7 @@ test("Push-Ziel: einrichten, übertragen, Abweichung, Stand holen, erzwingen", a
   await expectStatus(page, repoUrl, "DIVERGED");
   await page.getByRole("button", { name: "Brain-Stand erzwingen" }).click();
   // Nach Erfolg verschwindet der Knopf (Ziel weicht nicht mehr ab); der Stand zeigt das Ergebnis.
-  await expect(page.getByTestId("push-target-status")).toHaveAttribute("data-status", "OK");
+  await expect(page.getByTestId("push-target-status")).toHaveAttribute("data-status", "OK", GIT_ACTION);
   await expect(page.getByTestId("push-target-ok")).toContainText(c3.slice(0, 8));
   expect(await targetTip(target)).toBe(c3);
 
@@ -186,7 +189,7 @@ test("Push-Ziel: einrichten, übertragen, Abweichung, Stand holen, erzwingen", a
   await untilSaved(page, () => page.getByRole("button", { name: "Jetzt übertragen" }).click());
   await expectStatus(page, repoUrl, "BEHIND");
   await page.getByRole("button", { name: "Stand vom Ziel holen" }).click();
-  await expect(page.getByTestId("push-target-buttons").getByRole("status")).toContainText("nachgezogen");
+  await expect(page.getByTestId("push-target-buttons").getByRole("status")).toContainText("nachgezogen", GIT_ACTION);
   await expectStatus(page, repoUrl, "OK");
   await expect(page.getByTestId("push-target-ok")).toContainText(ahead.slice(0, 8));
 
