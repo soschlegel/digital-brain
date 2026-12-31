@@ -51,6 +51,8 @@
   Kontext anmelden — für Specs, die persönliche Einstellungen ändern; der
   geteilte Admin bleibt beim Standard), `openProjectId` (Kennung des
   geöffneten Projekts, um eine Suche auf den eigenen Ort einzugrenzen),
+  `topicAccess` (Feld „Zugriff auf Topic …“ eines API-Keys, klappt das
+  Projekt vorher auf),
   `untilSaved` und `setSwitch`
   ([Warten, bis gespeichert ist](#warten-bis-gespeichert-ist)),
   `openAccountMenu` und `signOut` für das Konto-Menü unten in der

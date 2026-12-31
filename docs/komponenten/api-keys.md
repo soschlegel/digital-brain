@@ -34,10 +34,28 @@ Format `dbr_` nicht, ein Token gilt deshalb nie als Bearer an `/api/mcp`.
   öffentlichen `https://`-Adresse. Wirkt nur, wenn zusätzlich der
   Instanz-Schalter „Zielseiten gespeicherter Links abrufen“ an ist und der
   Key irgendwo `WRITE` hat ([rechte.md](rechte.md), Regel 5c;
-  [mcp.md](mcp.md#binärdateien)). Die Liste zeigt Scopes, Transfer-Recht,
-  „Darf Topics anlegen“, „Darf in Repos schreiben (Commits)“ und „Darf
-  Dateien von Adressen laden“.
+  [mcp.md](mcp.md#binärdateien)).
+- **Liste:** aktive Keys oben, widerrufene und abgelaufene eingeklappt unter
+  „Inaktive Keys (n)“ (offen, wenn gerade ein solcher gespeichert wurde).
+  Je Key stehen die Rechte gebündelt und ohne Klick da: „Schreiben: …“,
+  „Lesen: …“ (Topics als „Projekt / Topic“), „Kein Zugriff mehr: …“ und
+  „Zusätzlich: …“ (Transfer-Recht und eingeschaltete Schalter; nur, was an
+  ist). Bündeln und Beschriften: `scopes.ts`, rein und ohne „use client“,
+  weil Server (Liste) und Client (Auswahl) es nutzen.
 - Widerrufen setzt `revokedAt`; Liste zeigt letzte Nutzung.
+- **Löschen** (`deleteApiKey`, `deleteInactiveApiKeys`): endgültig, nur
+  eigene (auch Admins keine fremden; fremd und unbekannt → wie nicht
+  vorhanden), nur inaktive Keys, also widerrufen oder abgelaufen wie bei
+  `keyUsable`. Ein aktiver Key muss erst widerrufen werden.
+  - Die Bedingung „inaktiv“ steht im `DELETE` selbst: Ein abgelaufener Key,
+    den `updateApiKey` gleichzeitig reaktiviert, bleibt stehen.
+  - „Alle inaktiven löschen“ schickt die Ids der angezeigten Keys, damit nie
+    mehr verschwindet, als die Rückfrage nannte. Was davon inzwischen aktiv
+    oder schon weg ist, wird übergangen.
+  - Scopes und Upload-Tickets fallen mit (Cascade). Audit-Einträge des Keys
+    bleiben, verlieren aber den Verweis (`apiKeyId` → null). Deshalb nennt
+    `apikey.delete` (je Key, in derselben Transaktion) Name, Präfix, Ablauf-
+    und Widerrufszeit, nie den Hash.
 - **Bearbeiten** (`updateApiKey`, Seite `/einstellungen/api-keys/<id>`):
   Name, Ablauf, Scopes, Transfer-Recht, Topic-, Repo- und Adress-Schalter eines eigenen, nicht widerrufenen
   Keys. Nur der Besitzer (auch Admins nicht für fremde Keys; die dürfen nur
@@ -68,7 +86,16 @@ Format `dbr_` nicht, ein Token gilt deshalb nie als Bearer an `/api/mcp`.
     MCP-Clients können ihre Werkzeugliste zwischenspeichern; ein dann
     nicht mehr erlaubtes Werkzeug lehnt der Server ab.
 - Auswahl der Zugriffe (`scope-picker.tsx`) ist für Anlegen und Bearbeiten
-  dieselbe; die Server Actions lesen sie mit `scopesFromForm` (zod).
+  dieselbe; die Server Actions lesen sie mit `scopesFromForm` (zod). Eine
+  Zeile je Projekt, Topics eingeklappt (offen, wenn eines ein Recht hat oder
+  zur Suche passt), Suchfeld für Projekte und Topics, dazu eine
+  Zusammenfassung aller gewählten Rechte.
+  - **Ausgeblendete Felder bleiben im DOM** (`hidden`, `<details>`): Speichern
+    ersetzt die Scopes als Ganzes, ein ausgehängtes Feld entzöge das Recht
+    still.
+  - Die Felder sind unkontrolliert, Zusammenfassung und Aufklappen folgen
+    ihren echten Werten, auch nach `reset` (nach dem Anlegen; React setzt
+    `<form action>` ebenso nach einer Fehlermeldung zurück).
 - **Welcher Key?** `getOwnApiKeyInfo(actor)` liefert dem Key-Akteur seinen
   eigenen Key (nur `actor.apiKeyId`, Web-Sitzung → nicht anwendbar) frisch
   aus der Datenbank: Name, Präfix, Zeiten, Transfer-Recht, Topic-, Repo- und Adress-Schalter,
@@ -85,11 +112,11 @@ Format `dbr_` nicht, ein Token gilt deshalb nie als Bearer an `/api/mcp`.
   `bearerToken(header)` liest `Authorization: Bearer …`.
 - Datenbank: CHECK „genau Projekt oder Topic“, je Key und Ziel höchstens
   ein Scope (Teilindizes).
-- Verwaltung nur über Web-Sitzung; Anlegen/Bearbeiten/Widerrufen im AuditLog.
+- Verwaltung nur über Web-Sitzung; Anlegen/Bearbeiten/Widerrufen/Löschen im AuditLog.
 
-**Rechte:** Anlegen, Bearbeiten und Widerrufen nur per Web-Sitzung und
-nur für eigene Keys (Admins dürfen fremde Keys widerrufen, nicht
-bearbeiten). Wirksam ist immer das Minimum aus Nutzerrecht und Scope
+**Rechte:** Anlegen, Bearbeiten, Widerrufen und Löschen nur per Web-Sitzung
+und nur für eigene Keys (Admins dürfen fremde Keys widerrufen, nicht
+bearbeiten oder löschen). Wirksam ist immer das Minimum aus Nutzerrecht und Scope
 ([rechte.md](rechte.md), Regel 5). Die Zwei-Faktor-Anmeldung gilt für Keys
 nicht; der Key ist selbst das Geheimnis.
 
@@ -101,7 +128,8 @@ Connectors für den Abschnitt „Mit KI-Assistenten verbinden“). Anwender-Hilf
 [../betrieb/zugangsdaten.md](../betrieb/zugangsdaten.md#6-api-keys-für-mcp-und-git).
 
 **Tests:** `tests/auth/auth-pure.test.ts`, `tests/db/access.db.test.ts`,
-`tests/db/api-keys.db.test.ts` (Bearbeiten),
+`tests/db/api-keys.db.test.ts` (Bearbeiten, Löschen),
+`tests/auth/api-key-scopes.test.ts` (Bündeln, Filter, Zusammenfassung),
 `e2e/api-keys.spec.ts`, `tests/db/mcp.db.test.ts` (Keys am MCP-Endpunkt),
 `tests/db/mcp-topics.db.test.ts` (Topic-Schalter, `create_topic`),
 `tests/db/mcp-repo-write.db.test.ts` (Repo-Schalter, `commit_repo_files`),

@@ -1,6 +1,6 @@
 import { devices, expect, test } from "@playwright/test";
 
-import { createProject, createTopic, loginAsAdmin, uid } from "./support/helpers";
+import { createProject, createTopic, loginAsAdmin, topicAccess, uid } from "./support/helpers";
 
 const pixel = devices["Pixel 7"];
 test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: pixel.deviceScaleFactor, isMobile: true, hasTouch: true, userAgent: pixel.userAgent });
@@ -20,7 +20,9 @@ test("API-Key-Liste schmal: Angaben über die volle Breite, Knöpfe darunter", a
 
   const name = `Handy ${uid()}`;
   await page.getByLabel("Name", { exact: true }).fill(name);
-  await page.getByLabel(`Zugriff auf Topic ${topic}`).selectOption("WRITE");
+  await (await topicAccess(page, project, topic)).selectOption("WRITE");
+  // Die Auswahl selbst passt aufgeklappt in die Breite
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await page.getByRole("button", { name: "Key anlegen" }).click();
 
   const row = page.getByTestId(`api-key-${name}`);

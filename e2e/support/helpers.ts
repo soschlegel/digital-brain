@@ -251,3 +251,18 @@ export async function setSwitch(scope: Locator, on: boolean) {
   await expect(sw).not.toHaveAttribute("aria-busy", "true");
   await expect(sw).toHaveAttribute("aria-checked", String(on));
 }
+
+/**
+ * Auswahlfeld „Zugriff auf Topic …“ beim Anlegen oder Bearbeiten eines
+ * API-Keys. Die Topics eines Projekts sind eingeklappt, solange keines ein
+ * Recht hat; der Helfer klappt sie auf und liefert das bedienbare Feld.
+ */
+export async function topicAccess(page: Page, project: string, topic: string): Promise<Locator> {
+  const row = page.getByTestId("scope-project").filter({ has: page.getByLabel(`Zugriff auf Projekt ${project}`, { exact: true }) });
+  const details = row.locator("details");
+  await expect(details).toHaveCount(1);
+  if ((await details.getAttribute("open")) === null) await details.locator("summary").click();
+  const select = row.getByLabel(`Zugriff auf Topic ${topic}`, { exact: true });
+  await expect(select).toBeVisible();
+  return select;
+}

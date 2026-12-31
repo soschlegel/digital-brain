@@ -7,6 +7,17 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2026-12-31.2 — API-Keys: aufräumen und schneller Rechte vergeben
+
+- **Inaktive Keys löschen:** Widerrufene und abgelaufene API-Keys stehen jetzt
+  eingeklappt unter **Inaktive Keys**. Du löschst sie einzeln oder alle auf
+  einmal; das ist endgültig. Aktive Keys musst du vorher widerrufen.
+- **Kürzere Liste:** Die Rechte eines Keys stehen gebündelt in wenigen Zeilen,
+  zum Beispiel „Schreiben: Haus, Garten / Beete“, statt in einer Zeile je Recht.
+- **Rechte vergeben:** Beim Anlegen und Bearbeiten suchst du Projekte und Topics
+  nach Namen. Topics sind eingeklappt, und eine Zeile fasst zusammen, was du
+  ausgewählt hast. An den Rechten vorhandener Keys ändert sich nichts.
+
 ## 2026-12-31.1 — „Index neu aufbauen“ liest wirklich alles neu ein ([#193](https://github.com/soschlegel/digital-brain/pull/193))
 
 - **Repos:** **Index neu aufbauen** in den Einstellungen eines Repos liest jetzt

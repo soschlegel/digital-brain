@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-import { acceptDialogs, createProject, createTopic, formAlert, loginAsAdmin, uid } from "./support/helpers";
+import { acceptDialogs, createProject, createTopic, expand, formAlert, freshUser, loginAsAdmin, topicAccess, uid, untilLive } from "./support/helpers";
 
-test("API-Key mit Scope anlegen, einmal anzeigen, widerrufen", async ({ page }) => {
+test("API-Key mit Scope anlegen, einmal anzeigen, widerrufen, löschen", async ({ page }) => {
   acceptDialogs(page);
   const project = `E2E Keys ${uid()}`;
   const keyName = `Key ${uid()}`;
@@ -18,14 +18,14 @@ test("API-Key mit Scope anlegen, einmal anzeigen, widerrufen", async ({ page }) 
 
   await page.getByLabel("Name").fill(keyName);
   await page.getByLabel("Gültig").selectOption("30");
-  await page.getByLabel("Zugriff auf Topic Nur dieses").selectOption("WRITE");
+  await (await topicAccess(page, project, "Nur dieses")).selectOption("WRITE");
   await page.getByRole("button", { name: "Key anlegen" }).click();
   const secret = page.getByTestId("new-api-key");
   await expect(secret).toHaveText(/^dbk_[0-9a-f]{12}_[A-Za-z0-9_-]{43}$/);
   const plain = (await secret.textContent()) ?? "";
 
   const row = page.getByTestId(`api-key-${keyName}`);
-  await expect(row).toContainText(`Topic ${project} / Nur dieses: Schreiben`);
+  await expect(row).toContainText(`Schreiben: ${project} / Nur dieses`);
   await expect(row).toContainText("Zuletzt genutzt —");
 
   // Klartext erscheint nach dem Neuladen nicht mehr
@@ -34,8 +34,18 @@ test("API-Key mit Scope anlegen, einmal anzeigen, widerrufen", async ({ page }) 
   expect(await page.content()).not.toContain(plain);
 
   await row.getByRole("button", { name: "Widerrufen" }).click();
-  await expect(page.getByTestId(`api-key-${keyName}`)).toContainText("widerrufen");
-  await expect(page.getByTestId(`api-key-${keyName}`).getByRole("button", { name: "Widerrufen" })).toHaveCount(0);
+  // Widerrufen: wandert in den eingeklappten Teil
+  await expect(page.getByTestId("inactive-api-key-list").getByTestId(`api-key-${keyName}`)).toContainText("widerrufen");
+  await expand(page, "inactive-api-keys");
+  await expect(row.getByRole("button", { name: "Widerrufen" })).toHaveCount(0);
+  await expect(row.getByRole("link", { name: `Key „${keyName}“ bearbeiten` })).toHaveCount(0);
+
+  // Endgültig löschen
+  await row.getByRole("button", { name: "Löschen", exact: true }).click();
+  await expect(row).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Deine Keys" })).toBeVisible();
+  await expect(row).toHaveCount(0);
 });
 
 test("API-Key bearbeiten: Zugriffe, Transfer-Recht und Name ändern — der Key bleibt gleich", async ({ page }) => {
@@ -52,7 +62,7 @@ test("API-Key bearbeiten: Zugriffe, Transfer-Recht und Name ändern — der Key 
 
   await page.goto("/einstellungen/api-keys");
   await page.getByLabel("Name", { exact: true }).fill(keyName);
-  await page.getByLabel(`Zugriff auf Topic ${topicA}`).selectOption("READ");
+  await (await topicAccess(page, project, topicA)).selectOption("READ");
   await page.getByRole("button", { name: "Key anlegen" }).click();
   const plain = (await page.getByTestId("new-api-key").textContent()) ?? "";
   expect(plain).toMatch(/^dbk_/);
@@ -87,9 +97,9 @@ test("API-Key bearbeiten: Zugriffe, Transfer-Recht und Name ändern — der Key 
   await expect(page.getByTestId(`api-key-${keyName}`)).toHaveCount(0);
   const row = page.getByTestId(`api-key-${renamed}`);
   await expect(row).toContainText(prefix);
-  await expect(row).toContainText(`Topic ${project} / ${topicA}: Schreiben`);
-  await expect(row).toContainText(`Topic ${project} / ${topicB}: Lesen`);
-  await expect(row.getByTestId("api-key-transfer")).toHaveText("Transfer: ablegen");
+  await expect(row).toContainText(`Schreiben: ${project} / ${topicA}`);
+  await expect(row).toContainText(`Lesen: ${project} / ${topicB}`);
+  await expect(row.getByTestId("api-key-transfer")).toHaveText("Transfer ablegen");
   await expect(row).toContainText("Zuletzt genutzt");
   // Der Klartext erscheint nicht erneut
   await expect(page.getByTestId("new-api-key")).toHaveCount(0);
@@ -103,7 +113,7 @@ test("API-Key bearbeiten: Zugriffe, Transfer-Recht und Name ändern — der Key 
   await page.getByRole("button", { name: "Änderungen speichern" }).click();
   await expect(page.getByTestId("api-key-saved")).toBeVisible();
   const after = page.getByTestId(`api-key-${renamed}`);
-  await expect(after).toContainText(`Topic ${project} / ${topicB}: Lesen`);
+  await expect(after).toContainText(`Lesen: ${project} / ${topicB}`);
   await expect(after).not.toContainText(topicA);
   expect(await page.content()).not.toContain(plain);
 
@@ -134,7 +144,7 @@ test("API-Key: Schalter „Darf Topics anlegen“ beim Anlegen und Bearbeiten, W
   await page.getByRole("button", { name: "Key anlegen" }).click();
   const plain = (await page.getByTestId("new-api-key").textContent()) ?? "";
   const row = page.getByTestId(`api-key-${keyName}`);
-  await expect(row.getByTestId("api-key-topic-create")).toHaveText("Darf Topics anlegen");
+  await expect(row.getByTestId("api-key-topic-create")).toHaveText("Topics anlegen");
 
   const tools = async () => {
     const res = await page.request.post("/api/mcp", {
@@ -153,6 +163,107 @@ test("API-Key: Schalter „Darf Topics anlegen“ beim Anlegen und Bearbeiten, W
   await expect(page.getByTestId("api-key-saved")).toBeVisible();
   await expect(page.getByTestId(`api-key-${keyName}`).getByTestId("api-key-topic-create")).toHaveCount(0);
   expect(await tools()).not.toContain("create_topic");
+});
+
+test("Rechteauswahl: Filter findet Projekte und Topics; weggefilterte Rechte bleiben beim Speichern", async ({ page }) => {
+  const id = uid();
+  const projectA = `E2E Filter Ahorn ${id}`;
+  const projectB = `E2E Filter Birke ${id}`;
+  const topicB = `Blatt ${id}`;
+  const keyName = `Gefiltert ${id}`;
+  await loginAsAdmin(page);
+  await createProject(page, projectA);
+  await createProject(page, projectB);
+  await createTopic(page, topicB);
+
+  await untilLive(page, () => page.goto("/einstellungen/api-keys"));
+  const filter = page.getByTestId("scope-filter");
+  const summary = page.getByTestId("scope-summary");
+  const selectA = page.getByLabel(`Zugriff auf Projekt ${projectA}`);
+  const selectTopic = page.getByLabel(`Zugriff auf Topic ${topicB}`);
+  await expect(summary).toHaveText("Noch nichts ausgewählt.");
+  await expect(selectTopic).toBeHidden();
+
+  // Projekt nach Namen, Groß/Klein egal
+  await filter.fill(`AHORN ${id}`);
+  await expect(selectA).toBeVisible();
+  await expect(page.getByLabel(`Zugriff auf Projekt ${projectB}`)).toBeHidden();
+  await selectA.selectOption("WRITE");
+
+  // Topic nach Namen: Projekt klappt auf, das andere verschwindet, sein Recht bleibt in der Zusammenfassung
+  await filter.fill(topicB);
+  await expect(selectTopic).toBeVisible();
+  await expect(selectA).toBeHidden();
+  await selectTopic.selectOption("READ");
+  await expect(summary).toHaveText(`2 ausgewählt: ${projectA} (Schreiben), ${projectB} / ${topicB} (Lesen)`);
+
+  // Enter im Suchfeld sendet nicht ab
+  await page.getByLabel("Name", { exact: true }).fill(keyName);
+  await filter.press("Enter");
+  await expect(page.getByTestId("new-api-key")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Key anlegen" }).click();
+  await expect(page.getByTestId("new-api-key")).toHaveText(/^dbk_/);
+  // Nach dem Anlegen ist die ganze Auswahl zurückgesetzt
+  await expect(summary).toHaveText("Noch nichts ausgewählt.");
+  await expect(filter).toHaveValue("");
+  await expect(selectA).toHaveValue("");
+  await expect(selectTopic).toBeHidden();
+
+  const row = page.getByTestId(`api-key-${keyName}`);
+  await expect(row.getByTestId("api-key-write")).toHaveText(`Schreiben: ${projectA}`);
+  await expect(row.getByTestId("api-key-read")).toHaveText(`Lesen: ${projectB} / ${topicB}`);
+
+  // Bearbeiten: alles weggefiltert, nur der Name geändert — beide Rechte bleiben
+  await row.getByRole("link", { name: `Key „${keyName}“ bearbeiten` }).click();
+  await expect(page.getByRole("heading", { name: "Key bearbeiten" })).toBeVisible();
+  await expect(selectTopic).toBeVisible();
+  await filter.fill(`gibt es nicht ${id}`);
+  await expect(page.getByText("Kein Projekt oder Topic passt zur Suche.")).toBeVisible();
+  await expect(selectA).toBeHidden();
+  await expect(selectTopic).toBeHidden();
+  await expect(summary).toContainText("2 ausgewählt");
+  await page.getByLabel("Name", { exact: true }).fill(`${keyName} neu`);
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+  await expect(page.getByTestId("api-key-saved")).toBeVisible();
+  const after = page.getByTestId(`api-key-${keyName} neu`);
+  await expect(after.getByTestId("api-key-write")).toHaveText(`Schreiben: ${projectA}`);
+  await expect(after.getByTestId("api-key-read")).toHaveText(`Lesen: ${projectB} / ${topicB}`);
+});
+
+test("Alle inaktiven Keys löschen: Rückfrage nennt die Zahl, aktive bleiben", async ({ page, browser }) => {
+  // Eigene Person: Der geteilte Admin hat in parallelen Specs weitere Keys.
+  const { user } = await freshUser(page, browser, "keys");
+  const names = ["Eins", "Zwei", "Bleibt"];
+  await untilLive(user, () => user.goto("/einstellungen/api-keys"));
+  for (const name of names) {
+    await user.getByLabel("Name", { exact: true }).fill(name);
+    await user.getByLabel("Transfer (persönliche Ablage)").selectOption("SEND");
+    await user.getByRole("button", { name: "Key anlegen" }).click();
+    await expect(user.getByTestId(`api-key-${name}`)).toBeVisible();
+    // Erst weiter, wenn das Formular geleert ist
+    await expect(user.getByLabel("Name", { exact: true })).toHaveValue("");
+  }
+  for (const name of ["Eins", "Zwei"]) {
+    user.once("dialog", (d) => void d.accept());
+    await user.getByTestId(`api-key-${name}`).getByRole("button", { name: "Widerrufen" }).click();
+    await expect(user.getByTestId("inactive-api-key-list").getByTestId(`api-key-${name}`)).toContainText("widerrufen");
+  }
+
+  await expand(user, "inactive-api-keys");
+  let question = "";
+  user.once("dialog", (d) => {
+    question = d.message();
+    void d.accept();
+  });
+  await user.getByRole("button", { name: "Alle inaktiven löschen" }).click();
+  await expect(user.getByTestId("inactive-api-keys")).toHaveCount(0);
+  expect(question).toContain("Alle 2 inaktiven Keys endgültig löschen?");
+  await expect(user.getByTestId("api-key-list").getByTestId("api-key-Bleibt")).toBeVisible();
+  await user.reload();
+  await expect(user.getByTestId("api-key-Bleibt")).toBeVisible();
+  await expect(user.getByTestId("api-key-Eins")).toHaveCount(0);
+  await user.context().close();
 });
 
 test("@pflicht Adresse des KI-Connectors in der Verwaltung, Anzeige auf der API-Key-Seite", async ({ page }) => {

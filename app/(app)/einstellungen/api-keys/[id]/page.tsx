@@ -11,7 +11,7 @@ import { NotFoundError } from "@/lib/errors";
 
 import { updateApiKeyAction } from "../actions";
 import { EditKeyForm } from "../edit-key-form";
-import type { LostScope } from "../scope-picker";
+import type { LostScope } from "../scopes";
 import { scopeLabel, scopeTargets } from "../targets";
 
 export const metadata: Metadata = { title: "API-Key bearbeiten" };
