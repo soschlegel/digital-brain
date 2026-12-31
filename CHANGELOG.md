@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2026-12-31.2 — API-Keys: aufräumen und schneller Rechte vergeben
+## 2026-12-31.2 — API-Keys: aufräumen und schneller Rechte vergeben ([#195](https://github.com/soschlegel/digital-brain/pull/195))
 
 - **Inaktive Keys löschen:** Widerrufene und abgelaufene API-Keys stehen jetzt
   eingeklappt unter **Inaktive Keys**. Du löschst sie einzeln oder alle auf
