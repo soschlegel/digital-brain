@@ -1,5 +1,6 @@
 /**
- * API-Keys bearbeiten (updateApiKey) gegen die Testdatenbank: Besitzer und
+ * API-Keys bearbeiten (updateApiKey) und löschen (deleteApiKey,
+ * deleteInactiveApiKeys; nur inaktive, nur eigene) gegen die Testdatenbank: Besitzer und
  * Web-Sitzung, widerrufene Keys, Scope-Prüfung wie beim Anlegen, Ersetzen
  * der Scopes, Scopes ohne Zugriff, Ablauf, Transfer, Audit — und dass eine
  * Einschränkung beim nächsten Aufruf mit demselben Key greift (lib/access
@@ -10,7 +11,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { requireContentRole, type Actor } from "@/lib/access";
-import { actorFromApiKey, createApiKey, getApiKey, listApiKeys, revokeApiKey, updateApiKey } from "@/lib/auth/api-keys";
+import { actorFromApiKey, createApiKey, deleteApiKey, deleteInactiveApiKeys, getApiKey, listApiKeys, revokeApiKey, updateApiKey } from "@/lib/auth/api-keys";
 import { AccessDeniedError, NotFoundError, ValidationError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { handleMcpPost, resetMcpLimits } from "@/mcp/http";
@@ -250,5 +251,138 @@ describe.skipIf(!hasTestDb)("API-Keys bearbeiten", () => {
     // … Ersetzen der Scopes (wie es das Formular immer tut) entfernt ihn.
     await updateApiKey(owner.actor, key.id, { scopes: [{ projectId: own.id, access: "WRITE" }] });
     expect(await scopeRows(key.id)).toEqual([`p:${own.id}:WRITE`]);
+  });
+});
+
+describe.skipIf(!hasTestDb)("API-Keys löschen", () => {
+  const PAST = () => new Date(Date.now() - 1000);
+
+  async function setup() {
+    const owner = await makeUser();
+    const project = await makeProject(owner.user.id);
+    const make = (name: string) => createApiKey(owner.actor, { name, expiresAt: null, scopes: [{ projectId: project.id, access: "READ" }] });
+    const expire = (id: string) => prisma.apiKey.update({ where: { id }, data: { expiresAt: PAST() } });
+    return { owner, make, expire };
+  }
+
+  const exists = async (id: string) => (await prisma.apiKey.count({ where: { id } })) === 1;
+  const deletions = (id: string) => prisma.auditLog.findMany({ where: { action: "apikey.delete", entityId: id } });
+
+  it("widerrufener Key: samt Scopes weg, Audit mit Name, Präfix und Zeiten, aber ohne Hash", async () => {
+    const { owner, make } = await setup();
+    const key = await make("Altes Tablet");
+    await revokeApiKey(owner.actor, key.id);
+    const row = await prisma.apiKey.findUniqueOrThrow({ where: { id: key.id } });
+
+    await deleteApiKey(owner.actor, key.id);
+    expect(await exists(key.id)).toBe(false);
+    expect(await scopeRows(key.id)).toEqual([]);
+    expect(await actorFromApiKey(key.secret)).toBeNull();
+
+    const logs = await deletions(key.id);
+    expect(logs).toHaveLength(1);
+    expect(logs[0].userId).toBe(owner.user.id);
+    expect(logs[0].channel).toBe("WEB");
+    expect(logs[0].details).toEqual({ name: "Altes Tablet", prefix: key.prefix, expiresAt: null, revokedAt: row.revokedAt!.toISOString() });
+    const raw = JSON.stringify(logs[0]);
+    expect(raw).not.toContain(row.hash);
+    expect(raw).not.toContain(key.secret.slice(key.prefix.length + 1));
+
+    // Schon gelöscht: wie nicht vorhanden
+    await expect(deleteApiKey(owner.actor, key.id)).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("abgelaufener Key lässt sich löschen, ein aktiver erst nach dem Widerruf", async () => {
+    const { owner, make, expire } = await setup();
+    const expired = await make("abgelaufen");
+    await expire(expired.id);
+    await deleteApiKey(owner.actor, expired.id);
+    expect(await exists(expired.id)).toBe(false);
+
+    const active = await make("aktiv");
+    const refused = await deleteApiKey(owner.actor, active.id).catch((e: Error) => e);
+    expect(refused).toBeInstanceOf(ValidationError);
+    expect((refused as Error).message).toMatch(/erst widerrufen/);
+    expect(await actorFromApiKey(active.secret)).not.toBeNull();
+    expect(await deletions(active.id)).toHaveLength(0);
+  });
+
+  it("fremde Keys wie nicht vorhanden, auch für Admins; über einen API-Key gar nicht", async () => {
+    const { owner, make } = await setup();
+    const key = await make("fremd");
+    const other = await make("handelnd");
+    const keyActor = (await actorFromApiKey(other.secret)) as Actor;
+    await revokeApiKey(owner.actor, key.id);
+
+    for (const who of [await makeUser(), await makeUser("ADMIN")]) {
+      const foreign = await deleteApiKey(who.actor, key.id).catch((e: Error) => e);
+      const missing = await deleteApiKey(who.actor, "gibt-es-nicht").catch((e: Error) => e);
+      expect(foreign).toBeInstanceOf(NotFoundError);
+      expect(missing).toBeInstanceOf(NotFoundError);
+      expect((foreign as Error).message).toBe((missing as Error).message);
+      expect(await deleteInactiveApiKeys(who.actor, [key.id])).toBe(0);
+    }
+    await expect(deleteApiKey(keyActor, key.id)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(deleteInactiveApiKeys(keyActor, [key.id])).rejects.toBeInstanceOf(AccessDeniedError);
+    expect(await exists(key.id)).toBe(true);
+    expect(await deletions(key.id)).toHaveLength(0);
+  });
+
+  it("Sammellöschen: nur genannte, eigene, inaktive Keys; je Key ein Audit-Eintrag", async () => {
+    const { owner, make, expire } = await setup();
+    const revoked = await make("widerrufen");
+    const expired = await make("abgelaufen");
+    const active = await make("aktiv");
+    const unnamed = await make("nicht genannt");
+    await revokeApiKey(owner.actor, revoked.id);
+    await revokeApiKey(owner.actor, unnamed.id);
+    await expire(expired.id);
+    const stranger = await setup();
+    const foreign = await stranger.make("fremd");
+    await revokeApiKey(stranger.owner.actor, foreign.id);
+
+    expect(await deleteInactiveApiKeys(owner.actor, [revoked.id, expired.id, active.id, foreign.id, "gibt-es-nicht"])).toBe(2);
+    expect((await listApiKeys(owner.actor)).map((k) => k.id).sort()).toEqual([active.id, unnamed.id].sort());
+    expect(await exists(foreign.id)).toBe(true);
+    expect(await deletions(revoked.id)).toHaveLength(1);
+    expect(await deletions(expired.id)).toHaveLength(1);
+    expect(await deletions(active.id)).toHaveLength(0);
+  });
+
+  it("gleichzeitig reaktivierter Key bleibt stehen", async () => {
+    const { owner, make, expire } = await setup();
+    const key = await make("knapp");
+    await expire(key.id);
+
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let locked!: () => void;
+    const hasLock = new Promise<void>((resolve) => (locked = resolve));
+    // Reaktivierung hält die Zeile, bis das Löschen darauf wartet.
+    const reactivate = prisma.$transaction(
+      async (tx) => {
+        await tx.apiKey.update({ where: { id: key.id }, data: { expiresAt: new Date(Date.now() + DAY) } });
+        locked();
+        await gate;
+      },
+      { timeout: 20_000 },
+    );
+    await hasLock;
+    const deletion = deleteApiKey(owner.actor, key.id).catch((e: Error) => e);
+    try {
+      await expect
+        .poll(async () => {
+          const rows = await prisma.$queryRaw<Array<{ n: number }>>`
+            SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+          return rows[0].n;
+        })
+        .toBeGreaterThan(0);
+    } finally {
+      release();
+    }
+    await reactivate;
+    expect(await deletion).toBeInstanceOf(ValidationError);
+    expect(await actorFromApiKey(key.secret)).not.toBeNull();
+    expect(await deletions(key.id)).toHaveLength(0);
   });
 });

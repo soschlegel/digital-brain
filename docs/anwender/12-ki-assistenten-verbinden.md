@@ -12,7 +12,7 @@ Digital Brain enthält selbst keine KI. Es sucht und liefert dem Assistenten die
 2. Such den Abschnitt **Neuer Key**.
 3. Gib einen **Namen** ein, an dem du den Key erkennst, zum Beispiel „Laptop – Claude“.
 4. Wähl bei **Gültig**, wie lange der Key funktionieren soll: 30 Tage, 90 Tage, 1 Jahr oder **Unbegrenzt**. Kürzer ist sicherer.
-5. Unter **Zugriff** legst du fest, was der Assistent sehen darf. Zu jedem Projekt und jedem Topic wählst du **Lesen**, **Schreiben** oder **—** (kein Zugriff). Ein Recht für ein Projekt gilt für alle seine Topics. Ohne Auswahl hat der Key keinen Zugriff.
+5. Unter **Zugriff** legst du fest, was der Assistent sehen darf. Zu jedem Projekt und jedem Topic wählst du **Lesen**, **Schreiben** oder **—** (kein Zugriff). Ein Recht für ein Projekt gilt für alle seine Topics. Ein Klick auf den Namen des Projekts zeigt seine Topics. Bei vielen Projekten hilft das Feld **Projekt oder Topic suchen**. Darunter steht, was du bisher ausgewählt hast, auch wenn die Suche es gerade ausblendet. Ohne Auswahl hat der Key keinen Zugriff.
 6. Soll der Assistent neue Topics anlegen dürfen, setz den Haken bei **Darf Topics anlegen**. Voreingestellt ist er aus. Mehr dazu unter [Topics anlegen lassen](#topics-anlegen-lassen).
 7. Soll der Assistent Dateien direkt in deine Repos schreiben dürfen, setz den Haken bei **Darf in Repos schreiben (Commits)**. Voreingestellt ist er aus. Mehr dazu unter [In Repos schreiben lassen](#in-repos-schreiben-lassen).
 8. Soll der Assistent Dateien selbst von Internetadressen holen dürfen, setz den Haken bei **Darf Dateien von Adressen laden**. Voreingestellt ist er aus. Mehr dazu unter [Dateien übergeben](#dateien-uebergeben).
@@ -178,7 +178,7 @@ Soll der Assistent mehr oder weniger dürfen, öffne **Einstellungen**, **API-Ke
 
 ## Key sperren
 
-Verlierst du einen Key oder brauchst ihn nicht mehr, öffne **Einstellungen**, **API-Keys** und drück bei dem Key auf **Widerrufen**. Programme mit diesem Key haben sofort keinen Zugriff mehr.
+Verlierst du einen Key oder brauchst ihn nicht mehr, öffne **Einstellungen**, **API-Keys** und drück bei dem Key auf **Widerrufen**. Programme mit diesem Key haben sofort keinen Zugriff mehr. Danach kannst du ihn auch [löschen](13-einstellungen-und-api-keys.md#inaktive-keys-loeschen).
 
 Der Key ist auch das **Passwort für Git** (siehe [Repos und Git](09-repos-und-git.md)). Soll ein Assistent nur ein einzelnes Repo per Git klonen oder pushen, etwa in einer Cloud-Sitzung, gib ihm statt des Keys besser ein [Zugriffstoken](09-repos-und-git.md#zugriffstokens): Es gilt nur für dieses Repo und nur für Git.
 
