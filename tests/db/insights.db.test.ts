@@ -20,7 +20,7 @@ import { dateKey, RULES_VERSION, type FoundDate } from "@/lib/insights/analyze";
 import { getSourceSummary } from "@/lib/llm/summary";
 import { AccessDeniedError, ArchivedProjectError, ValidationError } from "@/lib/errors";
 import { retryOcr, runOcrJob } from "@/lib/ocr/run";
-import { resetOcrAvailability, OCR_ENABLED_KEY } from "@/lib/ocr/settings";
+import { OCR_ENABLED_KEY } from "@/lib/ocr/settings";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { removeIndex, runIndexJob } from "@/lib/rag/indexing";
@@ -91,7 +91,6 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
     for (const k of ["TESSERACT_BIN", "PDFTOPPM_BIN", "OCR_TEST_PAGES", "INSIGHT_BACKFILL_SPACING_SECONDS"]) saved[k] = process.env[k];
     process.env.TESSERACT_BIN = path.join(FAKES, "tesseract.mjs");
     process.env.PDFTOPPM_BIN = path.join(FAKES, "pdftoppm.mjs");
-    resetOcrAvailability();
   });
   afterAll(async () => {
     // Sonst bliebe „Texterkennung aus“ für die nächste Testdatei stehen (Reihenfolge wechselt je Lauf).
@@ -100,7 +99,6 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }
-    resetOcrAvailability();
   });
   beforeEach(async () => {
     await prisma.instanceSetting.deleteMany({ where: { key: { in: [OCR_ENABLED_KEY, RULES_VERSION_KEY] } } });
@@ -1014,13 +1012,11 @@ describe.skipIf(!hasTestDb)("Erstauswertung ohne KI", () => {
       try {
         const bin = process.env.TESSERACT_BIN;
         process.env.TESSERACT_BIN = path.join(FAKES, "gibt-es-nicht");
-        resetOcrAvailability();
         try {
           await restore();
           expect(await ocrJobs()).toEqual([]);
         } finally {
           process.env.TESSERACT_BIN = bin;
-          resetOcrAvailability();
         }
         await restore();
         expect((await ocrJobs()).map((j) => j.payload.fileId).sort()).toEqual([...ids].sort());

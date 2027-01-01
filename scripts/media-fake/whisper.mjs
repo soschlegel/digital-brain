@@ -7,12 +7,10 @@
 //   TRANSCRIBE_TEST_WHISPER_TEXT=doku glaubwürdiger Beispieltext (45 s) für das
 //                                     Hilfe-Bild (e2e-doku/transkript.spec.ts)
 //   TRANSCRIBE_TEST_WHISPER_FAIL=1    Fehler (Exit 3)
-//   TRANSCRIBE_TEST_PROBE_DELAY_MS    Probestart (--help) verzögern (Standard 0)
 import { existsSync, writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 if (args.includes("--help") || args.includes("-h")) {
-  await new Promise((r) => setTimeout(r, Number(process.env.TRANSCRIBE_TEST_PROBE_DELAY_MS) || 0));
   console.log("usage: whisper-cli [options] file0 file1 ... (Schein)");
   process.exit(0);
 }

@@ -29,7 +29,7 @@ import { setPlaceLlm } from "@/lib/llm/placement";
 import { dismissAiTask, getAiSuggestions, requestSuggestAfterIndex, runSuggestBackfill, runSuggestJob, takeAiTask } from "@/lib/llm/suggest";
 import { cleanVisionText, readFileWithAi, requestVisionIfNeeded, runVisionJob } from "@/lib/llm/vision";
 import { runOcrJob } from "@/lib/ocr/run";
-import { OCR_ENABLED_KEY, resetOcrAvailability } from "@/lib/ocr/settings";
+import { OCR_ENABLED_KEY } from "@/lib/ocr/settings";
 import { prisma } from "@/lib/prisma";
 import { runIndexJob } from "@/lib/rag/indexing";
 
@@ -77,7 +77,6 @@ describe.skipIf(!hasTestDb)("KI Stufe 2 mit Datenbank", () => {
     for (const k of ["TESSERACT_BIN", "PDFTOPPM_BIN"]) saved[k] = process.env[k];
     process.env.TESSERACT_BIN = path.join(FAKES, "tesseract.mjs");
     process.env.PDFTOPPM_BIN = path.join(FAKES, "pdftoppm.mjs");
-    resetOcrAvailability();
   });
   afterAll(async () => {
     await fake.close();
@@ -87,7 +86,6 @@ describe.skipIf(!hasTestDb)("KI Stufe 2 mit Datenbank", () => {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }
-    resetOcrAvailability();
   });
   beforeEach(async () => {
     fake.log.length = 0;

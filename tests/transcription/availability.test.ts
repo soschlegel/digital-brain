@@ -1,43 +1,62 @@
 /**
- * Probestart der externen Programme (lib/transcription/availability.ts) mit
- * echten Kindprozessen: Wer nur langsam startet, gilt als vorhanden (#142).
+ * Sind die externen Programme da? (lib/transcription/availability.ts) Gesucht
+ * wird nur die Datei: Ein Probestart hielt die Administration auf, und ein
+ * ausgelasteter Rechner darf nie als „Programm fehlt“ zählen (#142).
  */
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { programStarts, resetToolAvailability, toolAvailable } from "@/lib/transcription/availability";
+import { ocrToolAvailable } from "@/lib/ocr/settings";
+import { programFound, toolAvailable } from "@/lib/transcription/availability";
 
-describe("Probestart", () => {
+const win = process.platform === "win32";
+
+describe("Programme vorhanden?", () => {
   let dir: string;
-  const script = async (name: string, code: string) => {
-    const p = path.join(dir, name);
-    await writeFile(p, code);
-    return p;
-  };
   beforeAll(async () => {
-    dir = await mkdtemp(path.join(tmpdir(), "probestart-"));
+    dir = await mkdtemp(path.join(tmpdir(), "programme-"));
+    for (const name of ["ffmpeg", "tesseract"]) {
+      const file = path.join(dir, win ? `${name}.exe` : name);
+      await writeFile(file, "");
+      await chmod(file, 0o755);
+    }
+    await mkdir(path.join(dir, win ? "whisper-cli.exe" : "whisper-cli"));
   });
   afterAll(() => rm(dir, { recursive: true, force: true }));
-  beforeEach(() => resetToolAvailability());
 
-  it("verzögerter Start: vorhanden, und das Zeitlimit beendet den Probestart", async () => {
-    const slow = await script("langsam.mjs", "setTimeout(() => {}, 20_000);");
-    const t0 = Date.now();
-    expect(await programStarts(slow, ["--help"], process.env, 300)).toBe(true);
-    expect(Date.now() - t0).toBeLessThan(10_000);
+  it("startet das Programm nicht", async () => {
+    const marker = path.join(dir, "gestartet");
+    const bin = path.join(dir, "merker.mjs");
+    await writeFile(bin, `import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(marker)}, "");`);
+    expect(await toolAvailable("whisper", { ...process.env, WHISPER_CPP_BIN: bin })).toBe(true);
+    await expect(access(marker)).rejects.toThrow();
   });
 
-  it("Ende mit Fehlercode: vorhanden", async () => {
-    const bad = await script("code.mjs", "process.exit(3);");
-    expect(await toolAvailable("whisper", { ...process.env, WHISPER_CPP_BIN: bad })).toBe(true);
+  it("sucht bloße Namen in den Ordnern aus PATH", async () => {
+    const PATH = [path.join(dir, "gibt-es-nicht"), dir].join(path.delimiter);
+    expect(await toolAvailable("ffmpeg", { PATH })).toBe(true);
+    expect(await ocrToolAvailable("tesseract", { PATH })).toBe(true);
+    expect(await ocrToolAvailable("pdftoppm", { PATH })).toBe(false);
+    expect(await toolAvailable("ffmpeg", {})).toBe(false);
   });
 
-  it("Programm fehlt: nicht vorhanden", async () => {
-    const env = { ...process.env, WHISPER_CPP_BIN: path.join(dir, "gibt-es-nicht"), FFMPEG_BIN: path.join(dir, "auch-nicht") };
-    expect(await toolAvailable("whisper", env)).toBe(false);
-    expect(await toolAvailable("ffmpeg", env)).toBe(false);
+  it("Pfad aus der Variablen: nur, wenn die Datei da ist", async () => {
+    expect(await programFound(path.join(dir, "ffmpeg"))).toBe(true);
+    expect(await programFound(path.join(dir, "fehlt"))).toBe(false);
+    expect(await programFound(path.join(dir, "fehlt.mjs"))).toBe(false);
+  });
+
+  it("ein Ordner mit dem Namen zählt nicht", async () => {
+    expect(await toolAvailable("whisper", { PATH: dir })).toBe(false);
+  });
+
+  it.skipIf(win)("nicht ausführbar zählt nicht", async () => {
+    const file = path.join(dir, "ohne-recht");
+    await writeFile(file, "");
+    await chmod(file, 0o644);
+    expect(await programFound(file)).toBe(false);
   });
 });
