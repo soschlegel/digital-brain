@@ -559,6 +559,15 @@ flowchart LR
   await expect(page.getByTestId("drop-item")).toHaveCount(2);
   await shot(page, "transfer");
 
+  // Ein widerrufener Key, damit das Bild auch „Inaktive Keys“ zeigt.
+  await page.goto("/einstellungen/api-keys");
+  await page.getByLabel("Name", { exact: true }).fill("Altes Tablet");
+  await page.getByLabel("Zugriff auf Projekt Haus & Garten").selectOption("READ");
+  await page.getByRole("button", { name: "Key anlegen" }).click();
+  await expect(page.getByTestId("new-api-key")).toBeVisible();
+  await page.getByTestId("api-key-Altes Tablet").getByRole("button", { name: "Widerrufen" }).click();
+  await expect(page.getByTestId("inactive-api-keys")).toBeVisible();
+
   await page.goto("/einstellungen/api-keys");
   await expect(page.getByTestId("mcp-connect")).toBeVisible();
   await shot(page, "api-keys");

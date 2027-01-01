@@ -11,7 +11,7 @@ import { canAdministrate, type Actor } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { AccessDeniedError } from "@/lib/errors";
 import { prisma, type Db } from "@/lib/prisma";
-import { programStarts, resetToolAvailability } from "@/lib/transcription/availability";
+import { programFound } from "@/lib/transcription/availability";
 
 import { ocrBin, type OcrTool } from "./config";
 
@@ -33,13 +33,10 @@ export async function writeOcrEnabled(actor: Actor, enabled: boolean): Promise<b
   });
 }
 
-/** Ist das Programm vorhanden und startbar? (Regeln: lib/transcription/availability.ts.) */
+/** Ist das Programm vorhanden? (Regeln: lib/transcription/availability.ts.) */
 export function ocrToolAvailable(tool: OcrTool, env: Record<string, string | undefined> = process.env): Promise<boolean> {
-  return programStarts(ocrBin(tool, env), [tool === "tesseract" ? "--version" : "-v"], env);
+  return programFound(ocrBin(tool, env), env);
 }
-
-/** Nur für Tests. */
-export const resetOcrAvailability = resetToolAvailability;
 
 export type OcrStatus = { enabled: boolean; tesseract: boolean; pdftoppm: boolean; ready: boolean; reason: string | null };
 

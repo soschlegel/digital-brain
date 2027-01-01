@@ -148,7 +148,9 @@ am Handy die Seite des Stichworts „Wartung“ als `mobil-stichwort`), die Noti
 `aufgaben` die Zeile „… aus Checklisten ausgeblendet“) und ganz am Ende der
 Schnelleingang: Topic „Braindump“ als fester Eingang
 (`einstellungen-schnelleingang`) und die Schnelleingabe am Handy
-(`mobil-schnelleingang`). Am Ende, weil ein fester Eingang die übrigen Bilder
+(`mobil-schnelleingang`). Für `api-keys` widerruft das Skript vorher einen zweiten
+Key, damit auch „Inaktive Keys“ zu sehen ist. Der Schnelleingang steht am Ende,
+weil ein fester Eingang die übrigen Bilder
 der Schnelleingabe verändern würde. Vor jedem Bild
 ersetzt es die lokale Adresse in der Seite durch
 `https://brain.example.de`. Für die Bilder der KI-Auswertung (`ki-*`) legt
