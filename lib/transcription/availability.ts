@@ -1,47 +1,49 @@
 /**
- * Sind die externen Programme vorhanden und startbar? Gemeinsam für die
- * Transkription (ffmpeg, whisper-cli) und die Texterkennung (tesseract,
- * pdftoppm; lib/ocr/settings.ts).
+ * Sind die externen Programme vorhanden? Gemeinsam für die Transkription
+ * (ffmpeg, whisper-cli) und die Texterkennung (tesseract, pdftoppm;
+ * lib/ocr/settings.ts).
+ *
+ * Gesucht wird nur die Datei, gestartet wird nichts: Ein Probestart lädt das
+ * Programm samt Bibliotheken von der Platte (ffmpeg: über 200 Dateien) und
+ * hielt die Administration beim ersten Aufruf so lange auf. Auch er meldete nur
+ * „nicht gefunden“ als fehlend, weil ein ausgelasteter Rechner sonst einen
+ * Auftrag endgültig scheitern ließ (#142). Ein Programm, das da ist, aber nicht
+ * läuft, meldet der eigentliche Lauf.
  */
-import { runTool, toolBin, ToolError, type ToolName } from "./tools";
+import { constants } from "node:fs";
+import { access, stat } from "node:fs/promises";
+import path from "node:path";
 
-const PROBE_TIMEOUT_MS = 10_000;
-const CACHE_MS = 60_000;
+import { toolBin, type ToolName } from "./tools";
 
-const availability = new Map<string, { ok: boolean; at: number }>();
+type Env = Record<string, string | undefined>;
+
+async function isExecutableFile(file: string): Promise<boolean> {
+  try {
+    if (!(await stat(file)).isFile()) return false;
+    // `.mjs` (Schein-Programme der Tests) startet Node, das x-Recht braucht es nicht.
+    await access(file, file.endsWith(".mjs") ? constants.R_OK : constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
- * Probestart mit harmlosen Argumenten (Version, Hilfe), kurzes Zeitlimit,
- * 60 s zwischengespeichert.
- *
- * „Nicht vorhanden“ heißt nur: Programm nicht gefunden. Als vorhanden zählt
- *  - ein Ende mit Code ≠ 0 (`whisper-cli --help`, `pdftoppm -v` je nach
- *    Version) — gestartet ist es trotzdem;
- *  - das Zeitlimit: Mit nice 19 braucht der Start auf einem ausgelasteten
- *    Rechner auch mal über 10 s (#142). „Nicht vorhanden“ ließe eine
- *    Transkription endgültig scheitern bzw. die Erkennung eines Scans aus.
- *    Ein Programm, das wirklich hängt, beendet das Zeitlimit des
- *    eigentlichen Laufs; der Auftrag endet dann mit Meldung.
+ * Findet `spawn` (ohne Shell) dieses Programm? Ein Pfad wird direkt geprüft,
+ * ein bloßer Name in den Ordnern aus PATH. Unter Windows ergänzt `spawn` ohne
+ * Endung nur .com und .exe, kein .cmd/.bat.
  */
-export async function programStarts(bin: string, args: readonly string[], env: Record<string, string | undefined> = process.env, timeoutMs = PROBE_TIMEOUT_MS): Promise<boolean> {
-  const cached = availability.get(bin);
-  if (cached && Date.now() - cached.at < CACHE_MS) return cached.ok;
-  let ok = false;
-  try {
-    await runTool(bin, args, { timeoutMs, env, maxStdout: 4096 });
-    ok = true;
-  } catch (err) {
-    ok = err instanceof ToolError && (err.kind === "failed" || err.kind === "timeout");
+export async function programFound(bin: string, env: Env = process.env): Promise<boolean> {
+  const names = process.platform === "win32" && !path.extname(bin) ? [`${bin}.com`, `${bin}.exe`] : [bin];
+  const isPath = path.basename(bin) !== bin;
+  const dirs = isPath ? [""] : (env.PATH ?? env.Path ?? "").split(path.delimiter).filter(Boolean);
+  for (const dir of dirs) {
+    for (const name of names) if (await isExecutableFile(path.join(dir, name))) return true;
   }
-  availability.set(bin, { ok, at: Date.now() });
-  return ok;
+  return false;
 }
 
-export function toolAvailable(name: ToolName, env: Record<string, string | undefined> = process.env): Promise<boolean> {
-  return programStarts(toolBin(name, env), [name === "whisper" ? "--help" : "-version"], env);
-}
-
-/** Nur für Tests. */
-export function resetToolAvailability(): void {
-  availability.clear();
+export function toolAvailable(name: ToolName, env: Env = process.env): Promise<boolean> {
+  return programFound(toolBin(name, env), env);
 }

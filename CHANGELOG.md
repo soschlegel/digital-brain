@@ -7,6 +7,13 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2027-01-01.2 — Verwaltung öffnet schneller
+
+- **Verwaltung:** Der erste Aufruf der Administration nach einer Pause dauerte
+  lange. Die Seite startete dabei jedes Mal die Programme für Texterkennung und
+  Transkription, nur um zu sehen, ob sie da sind. Jetzt sieht sie nur nach, ob
+  die Programme vorhanden sind. Darauf musst du beim Öffnen nicht mehr warten.
+
 ## 2027-01-01.1 — Suchtreffer springen beim Laden nicht mehr ([#198](https://github.com/soschlegel/digital-brain/pull/198))
 
 - **Suche:** Beim Öffnen der Suchseite rutschten die Treffer manchmal kurz nach
