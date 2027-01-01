@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2027-01-01.2 — Verwaltung öffnet schneller
+## 2027-01-01.2 — Verwaltung öffnet schneller ([#202](https://github.com/soschlegel/digital-brain/pull/202))
 
 - **Verwaltung:** Der erste Aufruf der Administration nach einer Pause dauerte
   lange. Die Seite startete dabei jedes Mal die Programme für Texterkennung und
