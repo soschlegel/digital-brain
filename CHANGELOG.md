@@ -7,7 +7,7 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
-## 2027-01-01.1 — Suchtreffer springen beim Laden nicht mehr
+## 2027-01-01.1 — Suchtreffer springen beim Laden nicht mehr ([#198](https://github.com/soschlegel/digital-brain/pull/198))
 
 - **Suche:** Beim Öffnen der Suchseite rutschten die Treffer manchmal kurz nach
   dem Erscheinen nach oben, vor allem bei langen Projektnamen. Ein Klick in
