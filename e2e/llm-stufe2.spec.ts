@@ -17,6 +17,8 @@ import { fillNote } from "./support/editor";
 import { acceptDialogs, createProject, loginAsAdmin, openSettings, uid } from "./support/helpers";
 
 const FAKE = process.env.LLM_FAKE_URL ?? "";
+/** Nächstes Jahr: Im laufenden Jahr lässt die App die Jahreszahl weg, feste Jahre brechen also am 1. Januar. */
+const YEAR = new Date().getFullYear() + 1;
 
 async function noOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
@@ -62,7 +64,7 @@ test("KI Stufe 2: Termine und Aufgaben vorschlagen, übernehmen, Verbrauch je Fu
     // 3. Notiz mit Frist: KI ergänzt die Regeln
     await page.goto(`${projectUrl}/notizen/neu`);
     await page.getByLabel("Titel").fill("Schule");
-    await fillNote(page, "Antrag bis Ostermontag 2027 einreichen.\n\nElternabend am 15.02.2027 in der Aula.");
+    await fillNote(page, `Antrag bis Heiligabend ${YEAR} einreichen.\n\nElternabend am 15.02.${YEAR} in der Aula.`);
     await page.getByRole("button", { name: "Anlegen" }).click();
     await expect(page.getByTestId("note-title")).toHaveText("Schule");
     const noteUrl = page.url();
@@ -74,33 +76,33 @@ test("KI Stufe 2: Termine und Aufgaben vorschlagen, übernehmen, Verbrauch je Fu
     const box2 = page.getByTestId("date-suggestions");
     await expect(page.getByTestId("date-suggestions-summary")).toContainText("1 Aufgabe");
     await page.getByTestId("date-suggestions-summary").click();
-    // Regel-Termin (15.02.2027) einmal, ohne KI-Kennzeichen; KI-Termin (Ostermontag) mit Beleg
+    // Regel-Termin (15.02.) einmal, ohne KI-Kennzeichen; KI-Termin (Heiligabend) mit Beleg
     const rows = box2.getByTestId("date-suggestion");
-    await expect(rows.filter({ hasText: "15.2.2027" })).toHaveCount(1);
-    await expect(rows.filter({ hasText: "15.2.2027" }).getByTestId("ai-badge")).toHaveCount(0);
+    await expect(rows.filter({ hasText: `15.2.${YEAR}` })).toHaveCount(1);
+    await expect(rows.filter({ hasText: `15.2.${YEAR}` }).getByTestId("ai-badge")).toHaveCount(0);
     const aiRow = box2.locator("[data-testid=date-suggestion][data-ai='1']");
     await expect(aiRow).toHaveCount(1);
-    await expect(aiRow.getByTestId("date-suggestion-when")).toContainText("29.3.2027");
+    await expect(aiRow.getByTestId("date-suggestion-when")).toContainText(`24.12.${YEAR}`);
     await expect(aiRow.getByTestId("ai-badge")).toHaveText("KI-Vorschlag");
-    await expect(aiRow.getByTestId("ai-evidence")).toContainText("Ostermontag 2027");
+    await expect(aiRow.getByTestId("ai-evidence")).toContainText(`Heiligabend ${YEAR}`);
     await expect(box2.getByTestId("ai-footnote")).toContainText(name);
 
     // Termin-Dialog wie bei Regel-Vorschlägen
     await aiRow.getByTestId("calendar-open").click();
     const dialog = aiRow.getByTestId("calendar-dialog");
-    await expect(dialog.getByLabel("Datum")).toHaveValue("2027-03-29");
+    await expect(dialog.getByLabel("Datum")).toHaveValue(`${YEAR}-12-24`);
     await expect(dialog.getByLabel("Beschreibung")).toHaveValue(/Vorschlag eines KI-Endpunkts/);
     await dialog.getByRole("button", { name: "Schließen" }).click();
 
     // 4. Aufgabe übernehmen → Checkbox-Zeile in derselben Notiz
     const task = box2.getByTestId("ai-task");
     await expect(task.getByTestId("ai-task-text")).toHaveText("Antrag einreichen");
-    await expect(task.getByTestId("ai-evidence")).toContainText("Antrag bis Ostermontag 2027 einreichen.");
+    await expect(task.getByTestId("ai-evidence")).toContainText(`Antrag bis Heiligabend ${YEAR} einreichen.`);
     await task.getByTestId("ai-task-take").click();
     await expect(page.getByTestId("ai-task")).toHaveCount(0, { timeout: 15_000 });
     await page.reload();
     // Die Frist steht markiert da: Nur ein Datum mit @ macht die Aufgabe fällig (#154).
-    await expect(page.locator("main")).toContainText("Antrag einreichen bis @29.03.2027");
+    await expect(page.locator("main")).toContainText(`Antrag einreichen bis @24.12.${YEAR}`);
 
     // Mobil ohne Überlauf
     await page.setViewportSize({ width: 375, height: 800 });

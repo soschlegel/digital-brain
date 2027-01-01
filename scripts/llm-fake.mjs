@@ -98,8 +98,10 @@ function summaryJson(user) {
   return JSON.stringify({ kurzfassung: `Kurzfassung zu „${title}“: ${first}`, stichworte: words });
 }
 
+/** Heiligabend des nächsten Jahres: für E2E, liegt immer in der Zukunft und nie im laufenden Jahr. */
+const NEXT_YEAR = new Date().getFullYear() + 1;
 /** Selbst ausgedachte Ausdrücke, die die festen Regeln nicht kennen (Feiertage). */
-const HOLIDAYS = { "Ostermontag 2027": "2027-03-29", "Pfingstmontag 2027": "2027-05-17", "Heiligabend 2027": "2027-12-24" };
+const HOLIDAYS = { "Ostermontag 2027": "2027-03-29", "Pfingstmontag 2027": "2027-05-17", [`Heiligabend ${NEXT_YEAR}`]: `${NEXT_YEAR}-12-24` };
 
 /** Schein-Vorschläge: Feiertage als Termin, ausdrückliche Daten (TT.MM.JJJJ) als Termin, Zeilen mit „einreichen/erledigen/…“ als Aufgabe. */
 function suggestJson(user, mode) {
