@@ -349,7 +349,11 @@ Treffer führt zur Grafik).
 ## Archiv und Ausgeblendetes
 
 Filter „Ort“ der Suchseite ist die Ortswahl (`SearchPlaceFilter`, schreibt
-weiter `projekt` und `topic`). Am Handy stehen Ort, „Archiv einschließen“
+weiter `projekt` und `topic`). Bis die Ortswahl geladen ist (und ohne
+JavaScript), stehen dort zwei Auswahlfelder in zwei gleich breiten Spalten,
+genauso hoch wie die Ortswahl. Brächen sie um, sprängen die Treffer darunter
+beim Wechsel, und ein Klick in diesem Moment ginge verloren (Issue #196, Test in
+`e2e/suche.spec.ts`). Am Handy stehen Ort, „Archiv einschließen“
 und Quellart hinter dem Knopf „Filter“ (`components/search/search-filters.tsx`,
 `aria-expanded`; die Felder bleiben im Formular), daneben die gesetzten
 Filter als Kurztext (`activeSearchFilters`, `lib/rag/filter-summary.ts`,

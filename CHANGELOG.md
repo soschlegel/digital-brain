@@ -7,6 +7,12 @@ lautet `JJJJ-MM-TT.N — Kurztitel`: Datum ist der Tag des Merges nach `main`,
 verknüpft. Einträge sind in Anwendersprache geschrieben; Hinweise für den
 Betrieb beim Update und Sicherheitsrelevantes sind eigens benannt.
 
+## 2027-01-01.1 — Suchtreffer springen beim Laden nicht mehr ([#198](https://github.com/soschlegel/digital-brain/pull/198))
+
+- **Suche:** Beim Öffnen der Suchseite rutschten die Treffer manchmal kurz nach
+  dem Erscheinen nach oben, vor allem bei langen Projektnamen. Ein Klick in
+  diesem Moment blieb ohne Wirkung. Die Treffer bleiben jetzt stehen.
+
 ## 2026-12-31.2 — API-Keys: aufräumen und schneller Rechte vergeben ([#195](https://github.com/soschlegel/digital-brain/pull/195))
 
 - **Inaktive Keys löschen:** Widerrufene und abgelaufene API-Keys stehen jetzt

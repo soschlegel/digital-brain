@@ -144,3 +144,47 @@ test.describe("Handy", () => {
     await expect(page.getByTestId("search-include-archive")).not.toBeChecked();
   });
 });
+
+test.describe("Treffer beim Laden der Seite", () => {
+  // Der Service Worker lieferte die Skripte sonst an `page.route` vorbei.
+  test.use({ serviceWorkers: "block" });
+
+  test("bleiben stehen, wenn die Ortswahl die beiden Auswahlfelder ersetzt; ein Klick währenddessen wirkt (Issue #196)", async ({ page }) => {
+    test.setTimeout(180_000);
+    await loginAsAdmin(page);
+    // Lange Namen machten die Felder so breit, dass sie umbrachen.
+    await createProject(page, `E2E Suche ruhig mit einem ziemlich langen Projektnamen ${uid()}`);
+    const title = `Ruhig ${uid()}`;
+    await page.goto(`${page.url()}/notizen/neu`);
+    await page.getByLabel("Titel").fill(title);
+    await fillNote(page, "Dieser Treffer springt nicht.");
+    await page.getByRole("button", { name: "Anlegen" }).click();
+    await expect(page.getByTestId("note-title")).toHaveText(title);
+    await expect(page.getByTestId("index-status").first()).toHaveAttribute("data-state", "INDEXED", { timeout: 90_000 });
+
+    const hit = page.getByTestId("search-hit-title").filter({ hasText: title });
+    for (const width of [390, 768, 1024, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      let release = () => {};
+      const released = new Promise<void>((resolve) => (release = resolve));
+      await page.route("**/_next/static/chunks/*.js*", async (route) => {
+        await released;
+        await route.continue();
+      });
+      await page.goto(`/suche?q=${encodeURIComponent(title)}`, { waitUntil: "commit" });
+      await expect(hit).toBeVisible();
+      // Stil geladen und noch ohne JavaScript, sonst prüft der Test nichts.
+      await expect(page.locator("#search-project")).toHaveCSS("border-radius", "8px");
+      await expect(page.getByTestId("search-place")).toHaveCount(0);
+      const before = (await hit.boundingBox())!;
+      await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+      await page.mouse.down();
+      release();
+      await expect(page.getByTestId("search-place")).toHaveCount(1);
+      expect((await hit.boundingBox())!.y, `Lage des Treffers bei ${width} px`).toBe(before.y);
+      await page.mouse.up();
+      await expect(page.getByTestId("note-title")).toHaveText(title);
+      await page.unrouteAll({ behavior: "wait" });
+    }
+  });
+});

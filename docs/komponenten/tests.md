@@ -285,6 +285,9 @@ einem Vitest-Update wieder: dort nachsehen, bis dahin `cd /c/…` voranstellen.
    Fehlschlag (`afterAll`/`afterEach`/`finally`); in E2E trägt er `@pflicht`.
 7. Der Suchindex hat eine Warteschlange für alle: auf `index-status` warten
    oder die Suche mit `toPass` neu laden.
+8. Keine festen Jahreszahlen, wo die App Daten relativ zu heute anzeigt: Im
+   laufenden Jahr fehlt das Jahr. Das Jahr im Test aus `new Date()` ableiten
+   (`llm-stufe2.spec.ts` scheiterte am 01.01.2027).
 
 **Durchsicht vom 27.12.2026** (alle Specs und Datenbanktests; Issue #125):
 

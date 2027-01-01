@@ -8,7 +8,8 @@ import { PlacePicker, type PickerProject } from "@/components/places/place-picke
  * Filter „Ort“ der Suche: EINE Ortswahl statt der Auswahlen „Projekt“ und
  * „Topic“. Schreibt dieselben Felder wie bisher (`projekt` = Projekt-Id,
  * `topic` = `projektId:topicId`), damit Adressen und Links gleich bleiben.
- * Ohne JavaScript bleiben die beiden bisherigen `<select>` (fallback).
+ * Ohne JavaScript bleiben die beiden bisherigen `<select>` (fallback). Sie
+ * müssen so hoch sein wie die Ortswahl: Darunter stehen schon die Treffer.
  */
 export function SearchPlaceFilter({ projects, value, fallback }: { projects: PickerProject[]; value: string; fallback: ReactNode }) {
   return (
